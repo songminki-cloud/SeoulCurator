@@ -1,0 +1,85 @@
+{
+  "meta": {
+    "title": "Seoul Curator",
+    "tagline_ko": "지금 가도 되는 서울만 싣습니다",
+    "tagline_en": "Only the Seoul that's alive right now",
+    "updated": "2026-07-22",
+    "note": "SAMPLE FIXTURE — build falls back to this file when data/items.json is absent. Items below are fictional placeholders for layout work only."
+  },
+  "items": [
+    {
+      "id": "eat-000",
+      "category": "잇",
+      "name_ko": "샘플식당",
+      "name_en": "Sample Sikdang",
+      "neighborhood_ko": "성수",
+      "neighborhood_en": "Seongsu",
+      "tagline_ko": "레이아웃 확인용 가상 항목",
+      "tagline_en": "Fictional item for layout",
+      "letter_ko": "이 항목은 실제 장소가 아니라 조판 확인용 표본이다. 문장의 길이와 리듬이 실제 에디터스 레터와 비슷하도록 세 문장으로 구성했다. 빌드 파이프라인이 데이터를 어떻게 흘려보내는지 보여주는 것이 유일한 역할이다.",
+      "letter_en": "This is not a real place — it exists to check typesetting. Three sentences, paced like the real letters will be. Its only job is to show how data flows through the build.",
+      "tags": ["₩₩", "표본"],
+      "info": {
+        "what_ko": "빌드 검증용 가상 식당",
+        "what_en": "Fictional restaurant for build checks",
+        "address_ko": "서울 성동구 어딘가로 00",
+        "address_en": "00 Somewhere-ro, Seongdong-gu, Seoul",
+        "station_ko": "성수역 3번 출구 도보 5분",
+        "station_en": "Seongsu Stn Exit 3, 5-min walk",
+        "hours_ko": "화–일 12:00–21:00 (월 휴무)",
+        "hours_en": "Tue–Sun 12:00–21:00 (closed Mon)",
+        "price_ko": "1인 2–3만원대",
+        "price_en": "₩20–30k per person",
+        "reserve_ko": "예약 권장 (캐치테이블)",
+        "reserve_en": "Reservation recommended (Catch Table)",
+        "tip_ko": "오픈 직후가 한산하다",
+        "tip_en": "Quietest right at opening"
+      },
+      "maps": {
+        "google": "https://maps.google.com/?q=Seoul",
+        "naver": "https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8"
+      },
+      "sources": [
+        { "label": "표본 출처 (2026-07)", "url": "https://example.com" }
+      ],
+      "verified_at": "2026-07-22"
+    },
+    {
+      "id": "drink-000",
+      "category": "드링크",
+      "name_ko": "샘플다방",
+      "name_en": "Sample Dabang",
+      "neighborhood_ko": "한남",
+      "neighborhood_en": "Hannam",
+      "tagline_ko": "두 번째 표본",
+      "tagline_en": "Second fixture",
+      "letter_ko": "두 번째 표본 항목이다. 카테고리 탭 필터가 작동하는지 확인하는 용도다. 실제 데이터가 들어오면 이 파일은 쓰이지 않는다.",
+      "letter_en": "A second fixture item. It exists to verify the category tab filter. Once real data lands, this file is unused.",
+      "tags": ["₩", "표본"],
+      "info": {
+        "what_ko": "빌드 검증용 가상 카페",
+        "what_en": "Fictional cafe for build checks",
+        "address_ko": "서울 용산구 어딘가길 11",
+        "address_en": "11 Somewhere-gil, Yongsan-gu, Seoul",
+        "station_ko": "한강진역 1번 출구 도보 7분",
+        "station_en": "Hangangjin Stn Exit 1, 7-min walk",
+        "hours_ko": "매일 10:00–22:00",
+        "hours_en": "Daily 10:00–22:00",
+        "price_ko": "커피 6–8천원",
+        "price_en": "Coffee ₩6–8k",
+        "reserve_ko": "예약 불필요",
+        "reserve_en": "No reservation needed",
+        "tip_ko": "",
+        "tip_en": ""
+      },
+      "maps": {
+        "google": "https://maps.google.com/?q=Seoul",
+        "naver": "https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8"
+      },
+      "sources": [
+        { "label": "표본 출처 (2026-07)", "url": "https://example.com" }
+      ],
+      "verified_at": "2026-07-22"
+    }
+  ]
+}

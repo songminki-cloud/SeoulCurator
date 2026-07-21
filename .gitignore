@@ -1,0 +1,9 @@
+# Working curation data — contains candid rejection notes about named businesses.
+# Public repo must never expose these. Final sanitized data lives in data/items.json only.
+data/candidates/
+data/verified/
+data/delisted.json
+data/selection_log.json
+
+.DS_Store
+__pycache__/
