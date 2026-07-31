@@ -20,6 +20,8 @@ export type RssHit = {
   publishedAt: Date | null
   /** 어떤 검색어에 걸렸는지. 검색어를 다듬는 데 쓴다. */
   matched: string[]
+  /** 같은 사건을 다룬 다른 매체들. 몇 곳이 썼는가가 화제성의 지표다. */
+  alsoIn: string[]
 }
 
 export class RssError extends Error {}
@@ -60,19 +62,59 @@ export const DISCOVERY_QUERIES = [
 /** 제목에 이게 없으면 우리 관심사가 아니다. 정치·사건 기사가 섞이는 것을 막는다. */
 const TOPIC = /팝업|페스티벌|축제|전시|공연|마라톤|행사|오픈|개막|콘서트|마켓|박람회/
 
-/** XML 엔티티와 CDATA를 벗긴다. */
-function clean(value: string): string {
+/**
+ * XML 엔티티와 태그를 벗긴다.
+ *
+ * **순서가 중요하다.** 태그를 먼저 지우고 엔티티를 풀면, `&lt;a href=...&gt;`가
+ * 텍스트로 살아남았다가 마지막에 `<a href=...>`로 되살아난다. 실제로 그랬다.
+ * 풀고 → 지우고 → 한 번 더 지운다.
+ */
+function unescape(value: string): string {
   return value
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&#0?39;/g, "'")
+    .replace(/&apos;/g, "'")
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
+}
+
+function clean(value: string): string {
+  const withoutCdata = value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  return unescape(withoutCdata.replace(/<[^>]+>/g, ' '))
+    .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+/** 제목 끝의 " - 매체명"을 뗀다. 같은 사건인지 견주려면 방해가 된다. */
+function withoutOutlet(title: string): string {
+  return title.replace(/\s*[-–—|]\s*[^-–—|]{1,24}$/, '').trim()
+}
+
+/**
+ * 같은 사건을 다룬 기사인가.
+ *
+ * 제목이 글자 그대로 같은 경우는 거의 없다. 매체마다 앞에 붙이는 말이 달라서
+ * "디 애퍼처, 더현대 서울 팝업스토어"와 "삼성물산·이랜드월드, 디 애퍼처 팝업 스토어
+ * 오픈"이 따로 잡혔다. 낱말이 얼마나 겹치는지로 본다.
+ */
+function tokens(title: string): Set<string> {
+  return new Set(
+    withoutOutlet(title)
+      .split(/[\s,·…[\]()'"“”‘’]+/)
+      .map((token) => token.replace(/[^가-힣a-zA-Z0-9]/g, ''))
+      .filter((token) => token.length >= 2),
+  )
+}
+
+function sameStory(a: Set<string>, b: Set<string>): boolean {
+  const smaller = Math.min(a.size, b.size)
+  if (smaller < 2) return false
+  let overlap = 0
+  for (const token of a) if (b.has(token)) overlap += 1
+  return overlap / smaller >= 0.5
 }
 
 function tag(item: string, name: string): string | null {
@@ -111,13 +153,18 @@ export function parseRss(xml: string): RssHit[] {
       }
     }
 
+    // 구글 뉴스의 description은 제목과 매체명을 되풀이할 뿐이다. 그럴 땐 버린다.
+    const description = tag(item, 'description') ?? ''
+    const redundant = description.includes(withoutOutlet(title).slice(0, 12))
+
     hits.push({
       title,
       url: link,
-      snippet: tag(item, 'description') ?? '',
+      snippet: redundant ? '' : description,
       source,
       publishedAt: parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null,
       matched: [],
+      alsoIn: [],
     })
   }
 
@@ -158,7 +205,7 @@ export async function discoverByRss(
 
   for (const result of results) {
     if (result.status === 'rejected') {
-      errors.push(String((result.reason as Error).message))
+      errors.push(`피드 읽기 실패: ${String((result.reason as Error).message)}`)
       continue
     }
     feedsRead += 1
@@ -170,25 +217,43 @@ export async function discoverByRss(
       // 같은 기사가 여러 검색어에 걸린다. 합쳐서 어떤 검색어에 걸렸는지 모아 둔다.
       const existing = byUrl.get(hit.url)
       if (existing) {
-        existing.matched.push(result.value.query)
+        if (!existing.matched.includes(result.value.query)) existing.matched.push(result.value.query)
         continue
       }
-      byUrl.set(hit.url, { ...hit, matched: [result.value.query] })
+      byUrl.set(hit.url, { ...hit, matched: [result.value.query], alsoIn: [] })
     }
   }
 
-  // 제목이 거의 같은 기사가 매체를 옮겨 다닌다.
-  const seenTitles = new Set<string>()
-  const fresh: RssHit[] = []
+  // 같은 사건을 여러 매체가 쓴다. 버리지 않고 **묶는다** — 몇 곳이 썼는지가
+  // 지금 가진 것 중 화제성에 가장 가까운 지표다.
+  const groups: Array<{ hit: RssHit; tokens: Set<string> }> = []
+
   for (const hit of byUrl.values()) {
-    const key = hit.title.replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, 20)
-    if (key.length >= 8 && seenTitles.has(key)) continue
-    seenTitles.add(key)
-    fresh.push(hit)
+    const hitTokens = tokens(hit.title)
+    const group = groups.find((candidate) => sameStory(candidate.tokens, hitTokens))
+
+    if (!group) {
+      groups.push({ hit, tokens: hitTokens })
+      continue
+    }
+    if (hit.source && !group.hit.alsoIn.includes(hit.source) && hit.source !== group.hit.source) {
+      group.hit.alsoIn.push(hit.source)
+    }
+    for (const query of hit.matched) {
+      if (!group.hit.matched.includes(query)) group.hit.matched.push(query)
+    }
+    // 대표 기사는 더 이른 보도로 둔다. 원 발표에 가깝다.
+    if (hit.publishedAt && group.hit.publishedAt && hit.publishedAt < group.hit.publishedAt) {
+      const { alsoIn, matched } = group.hit
+      group.hit = { ...hit, alsoIn, matched }
+    }
   }
 
-  // 여러 검색어에 걸린 것이 더 화제라는 뜻이다. 그다음은 최신순.
+  const fresh = groups.map((group) => group.hit)
+
+  // 많은 매체가 쓴 것 먼저, 그다음 여러 검색어에 걸린 것, 그다음 최신순.
   fresh.sort((a, b) => {
+    if (a.alsoIn.length !== b.alsoIn.length) return b.alsoIn.length - a.alsoIn.length
     if (a.matched.length !== b.matched.length) return b.matched.length - a.matched.length
     return (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0)
   })

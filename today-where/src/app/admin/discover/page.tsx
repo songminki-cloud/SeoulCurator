@@ -67,8 +67,10 @@ export default async function DiscoverPage() {
             <p className="discover-meta">
               <span className="discover-news">{hit.source}</span>
               <span>{relative(hit.publishedAt)}</span>
-              {hit.matched.length > 1 && (
-                <span className="discover-hot">{hit.matched.length}개 검색어</span>
+              {hit.alsoIn.length > 0 && (
+                <span className="discover-hot" title={hit.alsoIn.join(', ')}>
+                  매체 {hit.alsoIn.length + 1}곳
+                </span>
               )}
               <span className="discover-query">{hit.matched[0]}</span>
             </p>

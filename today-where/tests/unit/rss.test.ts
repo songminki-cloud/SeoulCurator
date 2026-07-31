@@ -7,7 +7,7 @@ const FEED = `<?xml version="1.0"?>
   <title>성수동에 새 팝업스토어 문 연다</title>
   <link>https://news.google.com/rss/articles/abc123</link>
   <pubDate>Thu, 31 Jul 2026 09:00:00 GMT</pubDate>
-  <description><![CDATA[<a href="x">기사 요약</a>]]></description>
+  <description><![CDATA[<a href="x">성수동에 새 팝업스토어 문 연다</a>&nbsp;<font>한국경제</font>]]></description>
   <source url="https://www.hankyung.com">한국경제</source>
 </item>
 <item>
@@ -28,8 +28,21 @@ describe('parseRss', () => {
     expect(hits[0]?.publishedAt?.toISOString()).toBe('2026-07-31T09:00:00.000Z')
   })
 
-  it('CDATA와 태그를 벗긴다', () => {
-    expect(parseRss(FEED)[0]?.snippet).toBe('기사 요약')
+  it('제목을 되풀이하는 설명은 버린다', () => {
+    // 구글 뉴스의 description은 제목 + 매체명을 다시 담을 뿐이다.
+    expect(parseRss(FEED)[0]?.snippet).toBe('')
+  })
+
+  it('엔티티로 감싼 태그가 텍스트로 되살아나지 않는다', () => {
+    const feed = `<rss><channel><item>
+      <title>전시 소식</title>
+      <link>https://example.com/1</link>
+      <description>&lt;a href="x"&gt;다른 내용&lt;/a&gt;&amp;nbsp;요약</description>
+    </item></channel></rss>`
+    const snippet = parseRss(feed)[0]?.snippet ?? ''
+    expect(snippet).not.toContain('<a')
+    expect(snippet).not.toContain('href')
+    expect(snippet).toContain('다른 내용')
   })
 
   it('링크 없는 항목은 지어내지 않고 버린다', () => {
