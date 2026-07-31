@@ -23,8 +23,8 @@ import {
   type NormalizedEvent,
   type SeoulEventRow,
 } from '../src/services/collection/seoul-event'
-import { ingestSeoulEvents } from '../src/services/collection/ingest'
-import { buildRuleProposals, saveRuleProposals } from '../src/services/editorial/rules'
+// ingest / rules 는 Prisma를 끌어온다. --dry-run 만 하려는 사람에게 DB 준비를
+// 강요하지 않으려고 필요한 순간에만 불러온다.
 
 // Node 20.12+ / 22. tsx는 .env를 자동으로 읽지 않는다.
 try {
@@ -176,6 +176,7 @@ async function main() {
     return
   }
 
+  const { ingestSeoulEvents } = await import('../src/services/collection/ingest')
   const report = await ingestSeoulEvents(usable, { fetched: rows.length })
   console.log(`\n적재 완료 — 신규 ${report.created}건, 갱신 ${report.updated}건`)
   for (const skipped of report.skipped) {
@@ -183,6 +184,7 @@ async function main() {
   }
 
   if (options.propose) {
+    const { buildRuleProposals, saveRuleProposals } = await import('../src/services/editorial/rules')
     const proposals = await buildRuleProposals()
     const saved = await saveRuleProposals(proposals)
     console.log(`편집 후보 ${saved}건 생성 (status=candidate).`)

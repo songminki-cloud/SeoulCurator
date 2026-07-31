@@ -10,7 +10,7 @@
 ## 처음 한 번
 
 ```bash
-cd today-where
+git clone <repo> && cd SeoulCurator/today-where   # ← 실행 위치가 여기다
 npm install
 cp .env.example .env      # DATABASE_URL 채우기
 
@@ -32,6 +32,10 @@ npx playwright test
 ## 실제 데이터 수집
 
 시드는 가상 데이터다. 진짜 데이터는 수집 CLI로 넣는다.
+
+**`--dry-run`은 DB가 없어도 돈다.** Postgres도 `prisma generate`도 필요 없다.
+필요한 건 `npm install`과 `.env`의 `SEOUL_CULTURAL_EVENT_KEY` 둘뿐이다. DB를 건드리는
+모듈은 실제로 적재할 때만 불러오게 해 뒀다.
 
 ```bash
 # 1) 첫 실행은 반드시 DB에 쓰지 않고, 원본을 저장하면서 확인한다
