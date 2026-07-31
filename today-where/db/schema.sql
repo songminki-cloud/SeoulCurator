@@ -8,6 +8,7 @@
 --   - recommendations.why_today                (API 응답의 핵심 필드였는데 누락)
 --   - interaction_events                       (Decision Rate를 측정할 곳이 없었다)
 --   - outbox                                   (EVENT_SPEC의 Outbox 패턴)
+--   - translations                             (영/일/중 지원. 컬럼 대신 테이블로)
 --
 -- 규칙 (ENGINEERING_STANDARDS.md):
 --   - 테이블명 snake_case 복수형
@@ -58,6 +59,11 @@ CREATE TYPE interaction_action AS ENUM (
   'view', 'open_navigation', 'open_official', 'save', 'unsave'
 );
 
+-- 지원 언어. 한국어가 원본이고 나머지는 translations 테이블에 둔다 (DECISIONS.md D-13).
+CREATE TYPE locale AS ENUM ('ko', 'en', 'ja', 'zh');
+
+CREATE TYPE translation_source AS ENUM ('official', 'machine', 'human');
+
 CREATE TYPE tag_axis AS ENUM (
   'category', 'companion', 'mood', 'condition', 'duration', 'weather', 'area'
 );
@@ -69,9 +75,7 @@ CREATE TYPE tag_axis AS ENUM (
 CREATE TABLE venues (
   venue_id        uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name_ko         text NOT NULL,
-  name_en         text,
   address_ko      text NOT NULL,
-  address_en      text,
   lat             double precision NOT NULL,
   lng             double precision NOT NULL,
   district        text,                      -- 자치구. tag_axis 'area'와 대응
@@ -97,11 +101,9 @@ CREATE TABLE experiences (
   experience_id   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug            text NOT NULL UNIQUE,      -- URL 경로
   title_ko        text NOT NULL,
-  title_en        text,
   category        experience_category NOT NULL,
   venue_id        uuid NOT NULL REFERENCES venues(venue_id),
   description_ko  text,
-  description_en  text,
 
   -- 기간. DATABASE_SPEC_v1.0.md에 없던 핵심 필드.
   -- UI_UX의 Ending Soon, ADR-006의 "마지막 주말", Context Engine의 종료 임박이 모두 여기 의존한다.
@@ -140,7 +142,6 @@ CREATE TABLE experience_images (
   experience_id uuid NOT NULL REFERENCES experiences(experience_id) ON DELETE CASCADE,
   url           text NOT NULL,
   alt_ko        text,
-  alt_en        text,
   is_hero       boolean NOT NULL DEFAULT false,
   sort_order    integer NOT NULL DEFAULT 0,
   source_id     uuid,                        -- 출처. FK는 sources 정의 후 추가
@@ -154,7 +155,6 @@ CREATE TABLE experience_links (
   link_type     text NOT NULL,               -- official | reservation | map | ticket
   url           text NOT NULL,
   label_ko      text,
-  label_en      text,
   last_checked_at timestamptz,               -- QA의 broken link 점검용
   is_broken     boolean NOT NULL DEFAULT false,
   created_at    timestamptz NOT NULL DEFAULT now()
@@ -170,7 +170,6 @@ CREATE TABLE tags (
   axis      tag_axis NOT NULL,
   code      text NOT NULL,
   label_ko  text NOT NULL,
-  label_en  text NOT NULL,
   UNIQUE (axis, code)
 );
 
@@ -184,6 +183,35 @@ CREATE TABLE experience_tags (
   PRIMARY KEY (experience_id, tag_id)
 );
 CREATE INDEX experience_tags_tag_idx ON experience_tags (tag_id);
+
+-- ============================================================
+-- 번역 (DECISIONS.md D-13)
+-- 한국어가 원본이다. 나머지 언어는 전부 여기 있다.
+-- 언어를 추가해도 컬럼이 늘지 않는다.
+-- ============================================================
+
+CREATE TABLE translations (
+  entity_type text NOT NULL,               -- experience | venue | recommendation
+                                           -- | editorial_proposal | tag | experience_image
+                                           -- | experience_link
+  entity_id   uuid NOT NULL,
+  field       text NOT NULL,               -- title | description | why_today | ...
+  locale      locale NOT NULL,
+  value       text NOT NULL,
+  source      translation_source NOT NULL,
+  -- 기계 번역은 사람 검수 전까지 reviewed_by가 비어 있다.
+  -- 화면 노출은 막지 않되 어드민에서 미검수 목록을 볼 수 있어야 한다.
+  reviewed_by text,
+  reviewed_at timestamptz,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (entity_type, entity_id, field, locale),
+  -- 한국어는 본체 테이블에 있다. 여기 들어오면 정본이 둘이 된다.
+  CONSTRAINT translations_not_korean CHECK (locale <> 'ko')
+);
+CREATE INDEX translations_entity_idx ON translations (entity_type, entity_id, locale);
+CREATE INDEX translations_unreviewed_idx ON translations (locale, created_at)
+  WHERE source = 'machine' AND reviewed_by IS NULL;
 
 -- ============================================================
 -- 소스와 근거
@@ -270,9 +298,7 @@ CREATE TABLE editorial_proposals (
   experience_id uuid NOT NULL REFERENCES experiences(experience_id),
   -- 카드용 1문장 / 상세용 2-3문장 (EDITORIAL_VOICE.md §2)
   why_today_ko        text NOT NULL,
-  why_today_en        text,
   why_today_detail_ko text,
-  why_today_detail_en text,
   audience      text,
   rationale     text NOT NULL,               -- 설명가능성 (PRINCIPLES.md 원칙 7)
   quality_score smallint,
@@ -328,9 +354,7 @@ CREATE TABLE recommendations (
   -- API 응답의 핵심 필드. DATABASE_SPEC_v1.0.md에 없었다.
   -- 발행 시점의 문구를 고정 보존한다 — 나중에 재생성해도 과거 추천이 재현 가능해야 한다.
   why_today_ko        text NOT NULL,
-  why_today_en        text,
   why_today_detail_ko text,
-  why_today_detail_en text,
   rank                smallint NOT NULL,
   published_at        timestamptz NOT NULL DEFAULT now(),
   expires_at          timestamptz NOT NULL,

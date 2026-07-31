@@ -5,12 +5,18 @@
 **오늘 무엇을 할지 결정하도록 돕는 의사결정 엔진.** 검색 시간이 아니라 결정 마찰을 줄인다.
 근거 없는 추천은 발행하지 않는다.
 
+- 서비스명 (잠정): **오늘 어디 가지? — 서울**
+- 도메인 (예정): `carrygoseoul.com`
+- 지원 언어: 한 · 영 · 일 · 중
+
 ## 분리 원칙
 
 - 이 프로젝트의 모든 것은 `today-where/` 아래에만 둔다. 레포 루트의 서울큐레이터 파일
   (`index.html`, `assets/`, `build/`, `data/`, `docs-internal/`)은 건드리지 않는다.
 - 서울큐레이터의 기준 문서는 이 프로젝트에 적용되지 않는다.
-- 배포 경로: `/today-where/`. 루트 `/`는 계속 서울큐레이터가 서빙한다.
+- **배포는 별도 도메인이다.** `ADR-008`/`ADR-009`로 DB를 쓰는 Next.js 앱이 되었으므로
+  GitHub Pages 정적 서빙 대상이 아니다. 이 폴더는 소스 위치일 뿐 배포 경로가 아니다.
+  레포 루트 `/`는 계속 서울큐레이터가 서빙한다.
 
 ## 상태
 
@@ -19,8 +25,8 @@
 문서 간 충돌 12건을 해소하고, 스키마 누락을 채우고, 기술 스택을 확정했다. `db/schema.sql`은
 빈 데이터베이스에 그대로 적용할 수 있다. `ROADMAP.md` Phase 0부터 착수 가능하다.
 
-착수 전 **사용자 결정이 필요한 항목**은 `docs/OPEN_QUESTIONS.md` 참조 — 특히 Q1(Proof 축소
-수용 여부)과 Q5(API 키 발급)가 남아 있다.
+착수 전 **사용자 결정이 필요한 항목**은 `docs/OPEN_QUESTIONS.md` 참조. 대부분 해소되었고
+호스팅·YouTube 키·Anthropic 키만 남았다. **Phase 0을 막는 항목은 없다.**
 
 ## 확정 사항 요약
 
@@ -36,6 +42,8 @@
 | 자동 발행 | confidence 95+ 자동, 80–94 사람 검토 | `DECISIONS.md` D-6 |
 | MVP 근거 | 사실은 계층 1–4만. 소셜·후기는 발견·신호 한정 | `DECISIONS.md` D-4 |
 | 화면 | Home / Detail / Search / Saved / Admin | `DECISIONS.md` D-2 |
+| 다국어 | 한/영/일/중. 발행 시점 번역, 언어별 라우트 | `DECISIONS.md` D-13 |
+| 운영 | 1인 승인. 밀린 날은 유효한 이전 추천 유지 | `DECISIONS.md` D-14 |
 
 ## 구조
 
@@ -47,6 +55,7 @@ today-where/
     ├── SOURCES.md         ← 데이터 출처 (원본 문서에 없던 것)
     ├── API_v1.md          ← 통합 API 계약
     ├── ROADMAP.md         ← Phase 0–6
+    ├── EDITORIAL_VOICE.md ← 글쓰기 기준
     ├── OPEN_QUESTIONS.md  ← 사용자 결정 대기 항목
     ├── adr/               ADR-001~010
     └── (원본 스펙 21종)
@@ -68,7 +77,7 @@ v1.0 구현 스펙 → v0.1 Draft → `PRD_v0.2.md`.
 | `docs/SOURCES.md` | 실제 데이터 제공자, 신뢰 계층 매핑, 갱신 주기 |
 | `docs/API_v1.md` | 응답 봉투 충돌 해소, 공개·관리 엔드포인트 |
 | `docs/ROADMAP.md` | Phase 0–6 (미확보 문서였음) |
-| `db/schema.sql` | 테이블 18종. 누락 필드 전부 반영 |
+| `db/schema.sql` | 테이블 19종. 누락 필드 전부 반영, 4개 언어 지원 |
 | `docs/adr/ADR-008` | 웹 우선 + 모듈형 단일 배포 |
 | `docs/adr/ADR-009` | 기술 선택 (언어·DB·모델까지) |
 | `docs/adr/ADR-010` | 계정 없이 저장 기능 성립시키기 |
