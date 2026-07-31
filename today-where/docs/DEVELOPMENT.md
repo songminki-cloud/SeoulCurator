@@ -59,8 +59,8 @@ npm run collect -- --dry-run --inspect
 # 2) 미리보기가 말이 되면 적재한다
 npm run collect -- --limit 2000
 
-# 3) 적재된 것에서 규칙 기반 편집 후보를 만든다 (승인은 사람이 한다)
-npm run collect -- --propose
+# 3) 적재된 것에서 후보 30건을 고른다 (수집을 다시 하지 않는다)
+npm run propose
 
 # 네트워크 없이 파서만 확인할 때
 npm run collect -- --from-file tests/fixtures/seoul-event.json --dry-run
@@ -91,8 +91,8 @@ npm run collect -- --from-file tests/fixtures/seoul-event.json --dry-run
 수집한 후보는 승인해야 화면에 나간다 (`D-6`, `D-15`).
 
 ```bash
-npm run collect -- --propose     # 후보 생성 (status=candidate)
-npm run dev                      # http://localhost:3000/admin
+npm run propose     # 후보 생성 (status=candidate)
+npm run dev         # http://localhost:3000/admin — 비밀번호는 .env의 ADMIN_PASSWORD
 ```
 
 `.env`에 `ADMIN_PASSWORD`가 있어야 들어갈 수 있다. 계정 테이블도 세션 저장소도 없다 —

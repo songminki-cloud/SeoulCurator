@@ -6,7 +6,7 @@
  * ```bash
  * npm run collect -- --dry-run --save-raw tests/fixtures/seoul-event.json
  * npm run collect -- --limit 300
- * npm run collect -- --propose            # 적재 후 규칙 기반 후보까지 생성
+ * npm run collect -- --propose            # 적재 후 후보까지 이어서 생성
  * npm run collect -- --from-file tests/fixtures/seoul-event.json --dry-run
  * ```
  *
@@ -50,7 +50,7 @@ const HELP = `
 
   --limit <n>        가져올 행 수 (기본 2000, 1000행씩 나눠 받는다)
   --dry-run          DB에 쓰지 않고 결과만 출력
-  --propose          적재 후 규칙 기반 편집 후보 생성 (승인은 사람이 한다)
+  --propose          적재 후 이어서 후보까지 생성 (수집 없이 만들려면 npm run propose)
   --inspect          원본 필드가 실제로 무엇이 오는지 출력 (파서 검증용)
   --save-raw <path>  원본 응답을 파일로 저장
   --from-file <path> 저장해 둔 원본으로 실행 (네트워크 없이 파서 확인용)
