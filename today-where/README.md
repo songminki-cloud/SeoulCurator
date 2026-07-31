@@ -16,7 +16,7 @@
 기획 정본은 `docs/`에 있다. `docs/README.md`가 SSOT이며, 코드와 문서가 충돌하면
 문서를 먼저 고친다(문서 없는 기능은 만들지 않는다).
 
-받은 문서 19종:
+받은 문서 28종:
 
 | 파일 | 버전 | 내용 |
 |---|---|---|
@@ -32,16 +32,30 @@
 | `docs/UI_UX.md` | v0.1 draft | 화면 구조, 카드 규격, 비주얼 언어 |
 | `docs/PRD_v0.2.md` | v0.2 | Fact/Proof 2계층, AI 태그, TOP 20 |
 | `docs/MASTER_PROJECT_Part1_Vision.md` | — | 미션·비전·Non-Goals |
+| `docs/API_SPEC_v0.1.md` | v0.1 | 공개 REST 계약, 인증, 에러 형식 |
+| `docs/ENGINEERING_STANDARDS.md` | v0.1 draft | 모노레포 구조, 명명·테스트·보안 규칙 |
+| `docs/IMPLEMENTATION_PLAN.md` | v0.1 draft | Phase 0–8, 각 단계 DoD |
+| `docs/DATABASE_SPEC_v1.0.md` | v1.0 | 테이블 7종, 관계, 마이그레이션 규칙 |
+| `docs/JSON_SCHEMA_PACK_SPEC_v1.0.md` | v1.0 | 도메인 객체 JSON Schema 정본 |
+| `docs/OPENAPI_SPEC_GUIDE_v1.0.md` | v1.0 | OpenAPI 3.1 변환용 계약 |
+| `docs/EVENT_SPEC_v1.0.md` | v1.0 | 도메인 이벤트, Outbox, 전달 보장 |
+| `docs/AI_WORKER_SPEC_v1.0.md` | v1.0 | AI 워커 6종 입출력 계약 |
+| `docs/SEQUENCE_DIAGRAM_SPEC_v1.0.md` | v1.0 | 런타임 상호작용 흐름 4종 |
 | `docs/adr/ADR-001` ~ `ADR-007` | Accepted, 2026-07-31 | 확정된 아키텍처 결정 7건 |
 
-ADR 원본은 .docx로 받아 마크다운으로 변환했다.
+.docx로 받은 16종은 마크다운으로 변환했다(원본은 커밋하지 않음).
 
-아직 못 받은 문서 (`docs/README.md`가 목록에 올려둔 것): `API_SPEC.md`, `ROADMAP.md`.
+아직 못 받은 문서: `ROADMAP.md`.
 
 `docs/OPEN_QUESTIONS.md`는 위 문서들을 대조해 정리한 **미결 사항 목록**이다(정본 아님).
 
 ## 상태
 
-기획 문서만 확보. 플랫폼·기술 스택·데이터 스키마가 미확정이라 구현은 시작하지 않았다.
-확정이 필요한 항목은 `docs/OPEN_QUESTIONS.md` 참조 — 특히 A(플랫폼·스택),
-B(MVP의 Proof 소스), C(자동 발행 허용 여부)가 나머지를 막고 있다.
+기획·설계 문서 확보 완료. 구현은 시작하지 않았다.
+
+`ENGINEERING_STANDARDS`가 모노레포 구조·REST·이벤트 기반 아키텍처를 확정했으나,
+언어·DB·이벤트 버스 등 **구체적 기술 선택이 하나도 지정되지 않았다**. 또한
+`DATABASE_SPEC`에 기간 한정 경험의 시작일·종료일 컬럼이 없는 등 스키마 누락이 있다.
+
+착수 전 확정이 필요한 항목은 `docs/OPEN_QUESTIONS.md` 참조. 특히 1장(스키마 누락)과
+2장(문서 간 정면 충돌)은 코드를 쓰기 전에 정리해야 한다.

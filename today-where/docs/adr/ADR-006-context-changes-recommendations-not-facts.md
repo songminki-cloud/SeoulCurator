@@ -1,5 +1,4 @@
 # ADR-006 — Why Context Changes Recommendations but Never Facts?
-
 Status: Accepted
 Date: 2026-07-31
 
@@ -53,14 +52,17 @@ Experience
 The same Experience can legitimately produce different recommendations under different contexts.
 
 ## Alternatives Considered
+
 ### Store context inside Experience
 Rejected.
 Reason:
 Temporary conditions would pollute long-lived domain data.
+
 ### Update Experiences whenever context changes
 Rejected.
 Reason:
 Creates unnecessary writes and destroys historical consistency.
+
 ### Ignore context entirely
 Rejected.
 Reason:

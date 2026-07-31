@@ -1,5 +1,4 @@
 # ADR-003 — Why Editorial System Instead of Ranking Algorithm?
-
 Status: Accepted
 Date: 2026-07-31
 
@@ -38,12 +37,15 @@ Reporter
 Each stage has one responsibility and produces structured outputs.
 
 ## Alternatives Considered
+
 ### Popularity Ranking
 Rejected.
 Popularity measures attention, not suitability.
+
 ### Engagement Optimization
 Rejected.
 Engagement may encourage repetitive or low-quality recommendations.
+
 ### Collaborative Filtering
 Rejected.
 Useful for personalization but insufficient as the primary decision system because it does not explain *why today*.

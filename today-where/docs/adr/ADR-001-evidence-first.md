@@ -1,5 +1,4 @@
 # ADR-001 — Why Evidence First?
-
 Status: Accepted
 Date: 2026-07-31
 
@@ -30,14 +29,17 @@ Trade-offs
 These costs are accepted because long-term trust is a strategic advantage.
 
 ## Alternatives Considered
+
 ### AI-first recommendations
 Rejected.
 Reason:
 AI confidence is not equivalent to factual verification.
+
 ### Popularity-first ranking
 Rejected.
 Reason:
 Popularity does not guarantee relevance or accuracy.
+
 ### Review-driven recommendations
 Rejected.
 Reason:

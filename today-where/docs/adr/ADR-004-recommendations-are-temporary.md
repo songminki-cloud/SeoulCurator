@@ -1,5 +1,4 @@
 # ADR-004 — Why Recommendations Are Temporary Objects?
-
 Status: Accepted
 Date: 2026-07-31
 
@@ -52,10 +51,12 @@ Recommendations may expire because of:
 Expired recommendations are archived for analytics but are not presented to users.
 
 ## Alternatives Considered
+
 ### Permanent recommendation records
 Rejected.
 Reason:
 Recommendations become stale and difficult to explain.
+
 ### Manual recommendation updates
 Rejected.
 Reason:

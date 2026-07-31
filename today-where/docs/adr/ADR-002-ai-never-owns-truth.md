@@ -1,5 +1,4 @@
 # ADR-002 — Why AI Never Owns Truth?
-
 Status: Accepted
 Date: 2026-07-31
 
@@ -41,14 +40,17 @@ The following components become mandatory:
 Every AI worker consumes evidence and produces structured outputs.
 
 ## Rejected Alternatives
+
 ### AI decides truth
 Rejected.
 Reason:
 Model confidence is not equivalent to factual verification.
+
 ### Human-only editorial workflow
 Rejected.
 Reason:
 Human review is valuable but does not scale to the desired operating model.
+
 ### Majority-vote AI
 Rejected.
 Reason:

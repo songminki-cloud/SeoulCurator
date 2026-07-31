@@ -1,5 +1,4 @@
 # ADR-007 — Why Decision Rate Is the Primary KPI?
-
 Status: Accepted
 Date: 2026-07-31
 

@@ -1,5 +1,4 @@
 # ADR-005 — Why Evidence Ledger Is Immutable?
-
 Status: Accepted
 Date: 2026-07-31
 
@@ -55,14 +54,17 @@ Supported events:
 Existing records are never modified.
 
 ## Alternatives Considered
+
 ### Update rows in place
 Rejected.
 Reason:
 Historical recommendations become impossible to reproduce.
+
 ### Keep history only in logs
 Rejected.
 Reason:
 Application logs are operational artifacts, not domain records.
+
 ### Snapshot entire database
 Rejected.
 Reason:
