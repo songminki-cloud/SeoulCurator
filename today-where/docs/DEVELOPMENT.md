@@ -22,7 +22,16 @@ npx prisma generate                      # 타입 생성
 
 **시드와 실제 수집은 같이 쓰지 않는다.** `npm run db:seed`는 화면을 확인하려고 만든
 가상 데이터다. 실제 데이터를 넣을 거라면 시드를 돌리지 말 것 — 승인 큐에서 진짜와
-가짜가 섞이고, 화면상 구분이 안 된다. 이미 섞였다면 DB를 비우고 다시 시작한다.
+가짜가 섞이고, 화면상 구분이 안 된다.
+
+이미 섞였다면 **`DELETE`로는 못 지운다.** `evidence_ledger`가 append-only라 트리거가
+거절한다 (`ADR-005`). 원장은 실수로도 지워지지 않아야 하므로 이건 의도된 동작이다.
+DB를 통째로 다시 만든다.
+
+```bash
+dropdb todaywhere && createdb todaywhere
+psql "$DATABASE_URL" -f db/schema.sql
+```
 
 ## 매일
 
