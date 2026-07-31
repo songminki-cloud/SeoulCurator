@@ -29,6 +29,40 @@ npm run check      # 타입 + 린트 + 단위 테스트
 npx playwright test
 ```
 
+## 실제 데이터 수집
+
+시드는 가상 데이터다. 진짜 데이터는 수집 CLI로 넣는다.
+
+```bash
+# 1) 첫 실행은 반드시 DB에 쓰지 않고, 원본을 저장하면서 확인한다
+npm run collect -- --dry-run --save-raw tests/fixtures/seoul-event.json
+
+# 2) 미리보기가 말이 되면 적재한다
+npm run collect -- --limit 300
+
+# 3) 적재된 것에서 규칙 기반 편집 후보를 만든다 (승인은 사람이 한다)
+npm run collect -- --propose
+
+# 네트워크 없이 파서만 확인할 때
+npm run collect -- --from-file tests/fixtures/seoul-event.json --dry-run
+```
+
+**이 컨테이너에서는 돌지 않는다.** 개발 환경의 게이트웨이가 `openapi.seoul.go.kr`,
+`apis.data.go.kr` 로의 외부 호출을 막는다. 수집은 로컬 머신에서 실행할 것.
+
+**파서의 필드 매핑은 아직 실제 응답으로 검증되지 않았다.** 서울시 스펙 문서를 보고
+작성했다. 그래서 모르는 모양이 오면 빈 값을 만들지 않고 예외를 던지게 해 뒀다.
+첫 실행 때 `--save-raw`로 원본을 받아 `tests/fixtures/`에 넣고 파서를 고정하는 것이
+다음 할 일이다.
+
+수집기가 지키는 것:
+
+- 금액을 파싱해 만들어내지 않는다. "무료"만 0으로 두고 나머지는 비운다.
+- 서울 범위를 벗어난 좌표는 한 번 뒤집어 보고, 그래도 벗어나면 버린다.
+- 기간·장소·좌표 중 하나라도 없으면 발행 후보로 올리지 않는다.
+- 모든 근거 생성은 사유와 함께 원장에 남는다 (`ADR-005`).
+- 만든 편집 후보는 `status='candidate'`다. **자동 승인하지 않는다** (`D-6`).
+
 ## 구조
 
 ```
@@ -38,11 +72,14 @@ src/
 ├── components/         화면 조각
 ├── lib/                로케일, 포맷, 저장, 계측
 ├── services/           도메인 모듈 (ADR-008)
+│   ├── collection/     외부 소스 수집 · 정규화 · 적재
+│   ├── editorial/      편집 후보 생성 (지금은 규칙 기반)
 │   ├── experience/
 │   └── recommendation/
 └── middleware.ts       접두사 없는 경로를 /ko로 재작성
 
 db/schema.sql           ← 스키마 정본
+scripts/collect.ts      수집 CLI
 prisma/seed.ts          개발용 가상 데이터
 tests/unit/             vitest
 tests/e2e/              playwright

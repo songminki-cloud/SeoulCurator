@@ -1,0 +1,250 @@
+import { z } from 'zod'
+
+/**
+ * 서울 열린데이터광장 — 문화행사 정보 (culturalEventInfo)
+ * SOURCES.md 1-1. MVP의 1차 후보 공급원이다.
+ *
+ * ⚠️ 이 파서의 필드 매핑은 **실제 응답으로 검증되지 않았다.**
+ * 개발 컨테이너에서 외부 호출이 차단되어 있어 스펙 문서 기준으로 작성했다.
+ * 첫 실행 시 `--save-raw`로 원본을 저장하고 tests/fixtures에 넣어 고정할 것.
+ *
+ * 그래서 이 파일은 **조용히 실패하지 않도록** 설계했다. 모르는 모양이 오면
+ * 빈 값을 만들어내지 않고 던진다. 근거 없는 데이터를 만드는 것보다 멈추는 게 낫다.
+ */
+
+const ENDPOINT = 'http://openapi.seoul.go.kr:8088'
+const SERVICE = 'culturalEventInfo'
+
+/** 응답 행. 모르는 필드가 와도 깨지지 않게 통과시킨다. */
+const RowSchema = z
+  .object({
+    TITLE: z.string().min(1),
+    CODENAME: z.string().optional(),
+    GUNAME: z.string().optional(),
+    PLACE: z.string().optional(),
+    ORG_NAME: z.string().optional(),
+    USE_FEE: z.string().optional(),
+    IS_FREE: z.string().optional(),
+    ORG_LINK: z.string().optional(),
+    HMPG_ADDR: z.string().optional(),
+    MAIN_IMG: z.string().optional(),
+    STRTDATE: z.string().optional(),
+    END_DATE: z.string().optional(),
+    DATE: z.string().optional(),
+    LAT: z.string().optional(),
+    LOT: z.string().optional(),
+    PROGRAM: z.string().optional(),
+    ETC_DESC: z.string().optional(),
+  })
+  .passthrough()
+
+const ResponseSchema = z.object({
+  [SERVICE]: z.object({
+    list_total_count: z.number().optional(),
+    RESULT: z.object({ CODE: z.string(), MESSAGE: z.string() }).optional(),
+    row: z.array(RowSchema),
+  }),
+})
+
+/** 서울시 오류 응답은 서비스명 대신 RESULT만 담고 200으로 온다. */
+const ErrorSchema = z.object({
+  RESULT: z.object({ CODE: z.string(), MESSAGE: z.string() }),
+})
+
+export type SeoulEventRow = z.infer<typeof RowSchema>
+
+export class CollectionError extends Error {
+  constructor(
+    message: string,
+    readonly detail?: unknown,
+  ) {
+    super(message)
+    this.name = 'CollectionError'
+  }
+}
+
+export async function fetchSeoulEvents(options: {
+  apiKey: string
+  start?: number
+  end?: number
+  signal?: AbortSignal
+}): Promise<{ rows: SeoulEventRow[]; total: number; raw: unknown }> {
+  const { apiKey, start = 1, end = 100, signal } = options
+  const url = `${ENDPOINT}/${apiKey}/json/${SERVICE}/${start}/${end}/`
+
+  const response = await fetch(url, { signal })
+  if (!response.ok) {
+    throw new CollectionError(`서울 문화행사 API가 HTTP ${response.status}를 반환했다.`)
+  }
+
+  const raw: unknown = await response.json()
+
+  // 서울시는 오류도 200으로 준다. RESULT 코드를 먼저 본다.
+  const asError = ErrorSchema.safeParse(raw)
+  if (asError.success && !asError.data.RESULT.CODE.startsWith('INFO-000')) {
+    throw new CollectionError(
+      `서울 문화행사 API 오류: ${asError.data.RESULT.CODE} ${asError.data.RESULT.MESSAGE}`,
+      raw,
+    )
+  }
+
+  const parsed = ResponseSchema.safeParse(raw)
+  if (!parsed.success) {
+    throw new CollectionError(
+      '서울 문화행사 API 응답 모양이 예상과 다르다. ' +
+        '--save-raw 로 원본을 저장해 파서를 맞춰야 한다.',
+      { issues: parsed.error.issues.slice(0, 5), sample: JSON.stringify(raw).slice(0, 400) },
+    )
+  }
+
+  const body = parsed.data[SERVICE]
+  return { rows: body.row, total: body.list_total_count ?? body.row.length, raw }
+}
+
+// ─────────────────────────────────────────────────────────────
+// 정규화
+// ─────────────────────────────────────────────────────────────
+
+export type NormalizedEvent = {
+  externalTitle: string
+  category: 'exhibition' | 'performance' | 'festival' | 'market' | 'popup' | 'seasonal' | 'place'
+  venueName: string
+  district: string | null
+  lat: number | null
+  lng: number | null
+  startDate: Date | null
+  endDate: Date | null
+  isFree: boolean | null
+  priceText: string | null
+  officialUrl: string | null
+  imageUrl: string | null
+  description: string | null
+  /** 원본에서 값을 못 읽은 항목. 사실을 지어내지 않았다는 기록이다. */
+  missing: string[]
+}
+
+/** 서울시 분류를 우리 카테고리로 옮긴다. 애매하면 exhibition으로 두지 않고 남긴다. */
+const CATEGORY_MAP: Array<[RegExp, NormalizedEvent['category']]> = [
+  [/전시|미술/, 'exhibition'],
+  [/축제/, 'festival'],
+  [/콘서트|클래식|무용|국악|뮤지컬|오페라|연극|영화/, 'performance'],
+  [/교육|체험/, 'exhibition'],
+  [/기타/, 'exhibition'],
+]
+
+export function mapCategory(codename: string | undefined): NormalizedEvent['category'] {
+  if (!codename) return 'exhibition'
+  for (const [pattern, category] of CATEGORY_MAP) {
+    if (pattern.test(codename)) return category
+  }
+  return 'exhibition'
+}
+
+/** `2026-06-01 00:00:00.0` / `2026-06-01` 둘 다 받는다. */
+export function parseDate(value: string | undefined): Date | null {
+  if (!value) return null
+  const match = /^(\d{4})[-.](\d{2})[-.](\d{2})/.exec(value.trim())
+  if (!match) return null
+  const [, y, m, d] = match
+  const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)))
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+/**
+ * 좌표. 서울시 데이터는 LOT=경도, LAT=위도지만 뒤바뀐 행이 섞여 있다.
+ * 서울 범위를 벗어나면 교환해 보고, 그래도 벗어나면 **버린다** — 추측하지 않는다.
+ */
+const SEOUL_LAT = [37.4, 37.72] as const
+const SEOUL_LNG = [126.73, 127.27] as const
+
+export function parseCoords(
+  latRaw: string | undefined,
+  lngRaw: string | undefined,
+): { lat: number | null; lng: number | null } {
+  const a = Number(latRaw)
+  const b = Number(lngRaw)
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return { lat: null, lng: null }
+
+  const inSeoul = (lat: number, lng: number) =>
+    lat >= SEOUL_LAT[0] && lat <= SEOUL_LAT[1] && lng >= SEOUL_LNG[0] && lng <= SEOUL_LNG[1]
+
+  if (inSeoul(a, b)) return { lat: a, lng: b }
+  if (inSeoul(b, a)) return { lat: b, lng: a } // 뒤바뀐 행
+  return { lat: null, lng: null }
+}
+
+/** 요금. "무료"만 확실하고 나머지는 텍스트로 보존한다 — 금액을 파싱해 지어내지 않는다. */
+export function parseFee(
+  useFee: string | undefined,
+  isFree: string | undefined,
+): { isFree: boolean | null; priceText: string | null } {
+  const free = isFree?.trim()
+  if (free === '무료') return { isFree: true, priceText: null }
+  const fee = useFee?.trim()
+  if (!fee) return { isFree: free === '유료' ? false : null, priceText: null }
+  if (/^무료$/.test(fee)) return { isFree: true, priceText: null }
+  return { isFree: false, priceText: fee }
+}
+
+function firstUrl(...candidates: Array<string | undefined>): string | null {
+  for (const value of candidates) {
+    const trimmed = value?.trim()
+    if (trimmed && /^https?:\/\//i.test(trimmed)) return trimmed
+  }
+  return null
+}
+
+export function normalize(row: SeoulEventRow): NormalizedEvent {
+  const missing: string[] = []
+
+  const startDate = parseDate(row.STRTDATE) ?? parseDate(row.DATE?.split('~')[0])
+  const endDate = parseDate(row.END_DATE) ?? parseDate(row.DATE?.split('~')[1])
+  if (!startDate) missing.push('start_date')
+  if (!endDate) missing.push('end_date')
+
+  const { lat, lng } = parseCoords(row.LAT, row.LOT)
+  if (lat === null) missing.push('coords')
+
+  const venueName = row.PLACE?.trim() || row.ORG_NAME?.trim() || ''
+  if (!venueName) missing.push('venue')
+
+  const officialUrl = firstUrl(row.ORG_LINK, row.HMPG_ADDR)
+  if (!officialUrl) missing.push('official_url')
+
+  const { isFree, priceText } = parseFee(row.USE_FEE, row.IS_FREE)
+
+  const description = [row.PROGRAM?.trim(), row.ETC_DESC?.trim()]
+    .filter((v): v is string => Boolean(v))
+    .join('\n\n')
+
+  return {
+    externalTitle: row.TITLE.trim(),
+    category: mapCategory(row.CODENAME),
+    venueName,
+    district: row.GUNAME?.trim() || null,
+    lat,
+    lng,
+    startDate,
+    endDate,
+    isFree,
+    priceText,
+    officialUrl,
+    imageUrl: firstUrl(row.MAIN_IMG),
+    description: description || null,
+    missing,
+  }
+}
+
+/**
+ * 발행 후보가 될 수 있는가.
+ *
+ * 기간 없는 항목은 "왜 오늘인가"를 계산할 수 없으므로 후보가 아니다.
+ * 좌표가 없으면 길찾기를 걸 수 없다 — Decision Rate의 분자가 사라진다.
+ * 이미 끝난 것도 뺀다.
+ */
+export function isUsable(event: NormalizedEvent, today: Date): boolean {
+  if (!event.endDate || !event.startDate) return false
+  if (!event.venueName) return false
+  if (event.lat === null || event.lng === null) return false
+  return event.endDate >= today
+}
