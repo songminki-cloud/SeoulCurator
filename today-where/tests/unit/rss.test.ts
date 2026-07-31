@@ -59,3 +59,13 @@ describe('parseRss', () => {
     expect(parseRss('<rss><channel></channel></rss>')).toEqual([])
   })
 })
+
+describe('fetchAndExtract 가드', () => {
+  it('구글 뉴스 링크는 읽지 않고 멈춘다', async () => {
+    const { fetchAndExtract, ExtractError } = await import('@/services/collection/page-extract')
+    // 읽으면 제목이 "Google News"인 항목이 만들어진다. 실제로 그랬다.
+    await expect(
+      fetchAndExtract('https://news.google.com/rss/articles/CBMiZEFV'),
+    ).rejects.toBeInstanceOf(ExtractError)
+  })
+})

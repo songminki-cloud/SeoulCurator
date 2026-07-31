@@ -78,9 +78,16 @@ export default async function DiscoverPage() {
               {hit.title}
             </a>
             {hit.snippet && <p className="discover-snippet">{hit.snippet}</p>}
-            <Link href={`/admin/new?url=${encodeURIComponent(hit.url)}`} className="discover-add">
-              이걸로 등록 시작
-            </Link>
+            <p className="discover-actions">
+              <Link href={`/admin/new?url=${encodeURIComponent(hit.url)}`} className="discover-add">
+                등록 시작
+              </Link>
+              {hit.url.includes('news.google.com') && (
+                <span className="discover-warn">
+                  기사를 열어 원문 주소를 복사해야 합니다
+                </span>
+              )}
+            </p>
           </li>
         ))}
       </ul>

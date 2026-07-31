@@ -530,3 +530,16 @@ a.admin-logout {
   padding: 0.0625rem 0.375rem;
   font-weight: 600;
 }
+
+.discover-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.discover-warn {
+  font-size: 0.6875rem;
+  color: var(--muted);
+}

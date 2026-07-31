@@ -201,6 +201,15 @@ function absoluteUrl(value: string, base: string): string {
 const MAX_BYTES = 2_000_000
 const TIMEOUT_MS = 12_000
 
+/**
+ * 원문이 아니라 껍데기인 주소.
+ *
+ * 구글 뉴스 링크는 자바스크립트로 원문에 넘긴다. 서버에서 받으면 구글 뉴스
+ * 페이지가 오고, 그걸 그대로 읽으면 제목이 "Google News"인 항목이 만들어진다.
+ * 실제로 그렇게 됐다. **읽히는 것과 읽어야 할 것이 다르면 멈춘다.**
+ */
+const WRAPPER_HOSTS = [/(^|\.)news\.google\.com$/i, /(^|\.)t\.co$/i, /(^|\.)bit\.ly$/i]
+
 export async function fetchAndExtract(rawUrl: string): Promise<ExtractedFacts> {
   let url: URL
   try {
@@ -210,6 +219,13 @@ export async function fetchAndExtract(rawUrl: string): Promise<ExtractedFacts> {
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     throw new ExtractError('http 또는 https 주소만 읽을 수 있습니다.')
+  }
+  if (WRAPPER_HOSTS.some((pattern) => pattern.test(url.hostname))) {
+    throw new ExtractError(
+      '구글 뉴스를 거치는 링크라 원문을 읽을 수 없습니다. ' +
+        '기사를 열어 주소창의 실제 주소를 복사해 넣어주세요. ' +
+        '더 좋은 것은 기사 안에 있는 주최 측 공식 페이지 주소입니다.',
+    )
   }
 
   const response = await fetch(url, {
