@@ -24,6 +24,9 @@ export default async function AdminPage() {
           </p>
         </div>
         <div className="admin-nav">
+          <Link href="/admin/discover" className="admin-logout">
+            발견
+          </Link>
           <Link href="/admin/new" className="admin-logout">
             직접 등록
           </Link>

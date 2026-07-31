@@ -5,8 +5,13 @@ import { EntryForm } from './entry-form'
 
 export const dynamic = 'force-dynamic'
 
-export default async function NewEntryPage() {
+export default async function NewEntryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ url?: string }>
+}) {
   if (!(await isSignedIn())) redirect('/admin/login')
+  const { url } = await searchParams
 
   return (
     <main className="admin-main">
@@ -22,7 +27,7 @@ export default async function NewEntryPage() {
         </Link>
       </header>
 
-      <EntryForm />
+      <EntryForm initialUrl={url ?? ''} />
     </main>
   )
 }

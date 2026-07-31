@@ -29,7 +29,7 @@ const MISSING_LABEL: Record<string, string> = {
   image: '이미지',
 }
 
-export function EntryForm() {
+export function EntryForm({ initialUrl = '' }: { initialUrl?: string }) {
   const [extracted, runExtract, extracting] = useActionState<ExtractState, FormData>(extract, {
     facts: null,
     error: null,
@@ -51,7 +51,7 @@ export function EntryForm() {
             name="url"
             type="url"
             placeholder="https://..."
-            defaultValue={facts?.url ?? ''}
+            defaultValue={facts?.url ?? initialUrl}
             required
           />
           <button type="submit" disabled={extracting}>
