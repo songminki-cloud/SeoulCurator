@@ -126,6 +126,15 @@ async function searchOnce(query: string, count: number): Promise<DiscoveryHit[]>
       if (code === 429 || /quota/i.test(message)) {
         throw new DiscoveryError('구글 검색 하루 쿼터를 다 썼습니다. 내일 다시 시도하세요.')
       }
+      if (code === 403 && /does not have the access|has not been used|disabled/i.test(message)) {
+        throw new DiscoveryError(
+          'Cloud 프로젝트에서 Custom Search API가 켜져 있지 않습니다. ' +
+            'console.cloud.google.com 의 API 및 서비스 → 라이브러리에서 "Custom Search API"를 사용 설정하세요.',
+        )
+      }
+      if (code === 400 && /invalid.*cx|Request contains an invalid argument/i.test(message)) {
+        throw new DiscoveryError('검색엔진 ID(GOOGLE_CSE_ID)가 맞지 않습니다.')
+      }
       throw new DiscoveryError(`구글 검색 오류 ${code}: ${message}`)
     }
     throw new DiscoveryError(`구글 검색이 HTTP ${response.status}를 반환했습니다.`)
@@ -190,9 +199,9 @@ export async function discover(
       queriesUsed += 1
     } catch (error) {
       const message = (error as Error).message
-      errors.push(`${query}: ${message}`)
-      // 쿼터가 끝났으면 나머지를 부르는 건 낭비다.
-      if (/쿼터/.test(message)) break
+      errors.push(message)
+      // 설정 문제나 쿼터 소진이면 나머지 검색어도 똑같이 실패한다. 아홉 번 반복하지 않는다.
+      if (/쿼터|Custom Search API|검색엔진 ID/.test(message)) break
     }
   }
 
