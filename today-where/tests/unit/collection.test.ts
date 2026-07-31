@@ -161,6 +161,14 @@ describe('isUsable', () => {
   it('이미 끝난 것은 제외한다', () => {
     expect(isUsable(normalize(row({ END_DATE: '2026-06-30' })), today)).toBe(false)
   })
+
+  it('서울 밖은 제외한다', () => {
+    // 주최는 서울시립미술관인데 장소가 워싱턴 D.C.인 행이 있었다.
+    // 좌표가 주최 기관 것이라 좌표 검사로는 걸리지 않는다.
+    const abroad = normalize(row({ GUNAME: undefined, PLACE: '주워싱턴한국문화원' }))
+    expect(abroad.missing).toContain('district')
+    expect(isUsable(abroad, today)).toBe(false)
+  })
 })
 
 describe('isRealPlace', () => {

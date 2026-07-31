@@ -276,6 +276,9 @@ export function normalize(row: SeoulEventRow): NormalizedEvent {
   const venueName = row.PLACE?.trim() || row.ORG_NAME?.trim() || ''
   if (!venueName) missing.push('venue')
 
+  const district = row.GUNAME?.trim() || null
+  if (!district) missing.push('district')
+
   // 두 링크는 성격이 다르다. ORG_LINK는 주최 측(예매처·미술관 홈페이지),
   // HMPG_ADDR은 서울문화포털의 공개 목록 페이지다. 둘 다 남긴다.
   const officialUrl = firstUrl(row.ORG_LINK)
@@ -295,7 +298,7 @@ export function normalize(row: SeoulEventRow): NormalizedEvent {
     externalTitle: row.TITLE.trim(),
     category,
     venueName,
-    district: row.GUNAME?.trim() || null,
+    district,
     lat,
     lng,
     startDate,
@@ -351,6 +354,9 @@ export function isEffectivelyPermanent(event: NormalizedEvent, today: Date): boo
 export function isUsable(event: NormalizedEvent, today: Date): boolean {
   if (!event.endDate || !event.startDate) return false
   if (!isRealPlace(event.venueName)) return false
+  // 자치구가 없으면 서울이 아니다. 실데이터에 워싱턴 D.C.의 한국문화원 전시가
+  // 섞여 있었고, 좌표는 주최 기관(서울시립미술관) 것이라 좌표 검사로는 안 걸렸다.
+  if (!event.district) return false
   if (event.lat === null || event.lng === null) return false
   if (!event.officialUrl && !event.listingUrl) return false
   return event.endDate >= today

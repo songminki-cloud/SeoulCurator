@@ -74,6 +74,26 @@ npm run collect -- --from-file tests/fixtures/seoul-event.json --dry-run
 - 모든 근거 생성은 사유와 함께 원장에 남는다 (`ADR-005`).
 - 만든 편집 후보는 `status='candidate'`다. **자동 승인하지 않는다** (`D-6`).
 
+## 승인 화면
+
+수집한 후보는 승인해야 화면에 나간다 (`D-6`, `D-15`).
+
+```bash
+npm run collect -- --propose     # 후보 생성 (status=candidate)
+npm run dev                      # http://localhost:3000/admin
+```
+
+`.env`에 `ADMIN_PASSWORD`가 있어야 들어갈 수 있다. 계정 테이블도 세션 저장소도 없다 —
+운영자가 한 명이기 때문이다 (`D-14`). 쿠키는 만료시각과 그 HMAC 서명뿐이고 서버에
+아무것도 저장하지 않는다.
+
+**문구가 비면 승인할 수 없다.** 규칙이 만들 수 있는 문장은 마감·시작에서 나오는
+것뿐이라, 진행 중인 기획전은 문구 칸이 비어 있다. 직접 써야 승인 버튼이 통과한다.
+서비스 계층과 DB 제약 두 곳에서 막는다 — 코드를 우회해도 DB가 거절한다.
+
+어드민은 다국어 대상이 아니고 색인되지 않는다 (`noindex`). 미들웨어의 로케일
+재작성에서도 제외된다.
+
 ## 구조
 
 ```
@@ -82,9 +102,10 @@ src/
 ├── app/api/            공개 API (API_v1.md)
 ├── components/         화면 조각
 ├── lib/                로케일, 포맷, 저장, 계측
+├── app/admin/          승인 큐 (한국어 전용, noindex)
 ├── services/           도메인 모듈 (ADR-008)
 │   ├── collection/     외부 소스 수집 · 정규화 · 적재
-│   ├── editorial/      편집 후보 생성 (지금은 규칙 기반)
+│   ├── editorial/      후보 선정(shortlist) · 문구 생성(rules) · 승인(queue)
 │   ├── experience/
 │   └── recommendation/
 └── middleware.ts       접두사 없는 경로를 /ko로 재작성
