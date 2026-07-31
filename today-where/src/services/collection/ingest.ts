@@ -1,5 +1,5 @@
 import { db } from '@/lib/db'
-import type { NormalizedEvent } from './seoul-event'
+import { isEffectivelyPermanent, type NormalizedEvent } from './seoul-event'
 
 /**
  * 수집 결과를 스키마에 적재한다.
@@ -84,6 +84,9 @@ export async function ingestSeoulEvents(
     skipped: [],
   }
 
+  const today = new Date()
+  today.setUTCHours(0, 0, 0, 0)
+
   const source = await ensureSource()
 
   for (const event of events) {
@@ -111,7 +114,8 @@ export async function ingestSeoulEvents(
           : undefined,
       start_date: event.startDate,
       end_date: event.endDate,
-      is_permanent: false,
+      // 종료일이 2년 넘게 남았으면 사실상 상설이다. 지우지 않고 분류만 바꾼다.
+      is_permanent: isEffectivelyPermanent(event, today),
       is_free: event.isFree,
       // 금액을 파싱해 지어내지 않는다. 무료만 0으로 두고 나머지는 비운다.
       price_min: event.isFree ? 0 : null,

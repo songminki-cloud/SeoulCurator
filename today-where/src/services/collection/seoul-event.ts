@@ -313,6 +313,35 @@ export function normalize(row: SeoulEventRow): NormalizedEvent {
 }
 
 /**
+ * 갈 수 있는 장소인가.
+ *
+ * 실데이터에 "온라인 접수", "온라인 ZOOM 또는 자기사랑 세미나실", "공연별 상이"가
+ * 장소로 들어온다. 좌표까지 붙어 있어서 좌표 검사로는 걸러지지 않는다.
+ * 길찾기를 걸 수 없는 곳은 이 제품의 답이 아니다.
+ */
+const NOT_A_PLACE = /^온라인|온라인\s*접수|줌|ZOOM|공연별\s*상이|장소\s*미정|추후\s*공지|별도\s*안내/i
+
+export function isRealPlace(venueName: string): boolean {
+  return venueName.length > 0 && !NOT_A_PLACE.test(venueName)
+}
+
+/**
+ * 사실상 상설인가.
+ *
+ * 서울시 데이터에는 종료일이 `2099-12-31`, `2029-12-30`인 항목이 섞여 있다.
+ * 상설 설치물이거나 연중 운영 프로그램이다. 오타도 있다 — `2626-08-08`을 봤다.
+ *
+ * 둘 다 "왜 오늘인가"의 답이 될 수 없다. 버리지는 않고 **상설로 표시**해서 오늘의
+ * 추천 후보에서만 빠지게 한다. 데이터를 지우는 것과 분류하는 것은 다르다.
+ */
+const PERMANENT_THRESHOLD_DAYS = 730
+
+export function isEffectivelyPermanent(event: NormalizedEvent, today: Date): boolean {
+  if (!event.endDate) return false
+  return (event.endDate.getTime() - today.getTime()) / 86_400_000 > PERMANENT_THRESHOLD_DAYS
+}
+
+/**
  * 발행 후보가 될 수 있는가.
  *
  * 기간 없는 항목은 "왜 오늘인가"를 계산할 수 없으므로 후보가 아니다.
@@ -321,7 +350,7 @@ export function normalize(row: SeoulEventRow): NormalizedEvent {
  */
 export function isUsable(event: NormalizedEvent, today: Date): boolean {
   if (!event.endDate || !event.startDate) return false
-  if (!event.venueName) return false
+  if (!isRealPlace(event.venueName)) return false
   if (event.lat === null || event.lng === null) return false
   if (!event.officialUrl && !event.listingUrl) return false
   return event.endDate >= today

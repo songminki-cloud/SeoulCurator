@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { classifyBucket, selectShortlist, type ShortlistCandidate } from '@/services/editorial/shortlist'
+import {
+  classifyBucket,
+  runPenalty,
+  selectShortlist,
+  type ShortlistCandidate,
+} from '@/services/editorial/shortlist'
 import { venueGroupKey } from '@/lib/venue'
 
 function candidate(overrides: Partial<ShortlistCandidate> & { experienceId: string }): ShortlistCandidate {
@@ -127,15 +132,44 @@ describe('selectShortlist', () => {
     expect(ending.length).toBeLessThanOrEqual(15)
   })
 
-  it('같은 칸 안에서는 기간이 긴 것을 위로 둔다', () => {
+  it('하루짜리 프로그램보다 기획전 회기를 위로 둔다', () => {
     const picked = selectShortlist(
       [
-        candidate({ experienceId: 'short', venueKey: 'a', endsInDays: 0, durationDays: 1 }),
-        candidate({ experienceId: 'long', venueKey: 'b', endsInDays: 0, durationDays: 44 }),
+        candidate({ experienceId: 'oneday', venueKey: 'a', endsInDays: 0, durationDays: 1 }),
+        candidate({ experienceId: 'run', venueKey: 'b', endsInDays: 0, durationDays: 44 }),
       ],
       { limit: 30 },
     )
-    expect(picked[0]?.experienceId).toBe('long')
+    expect(picked[0]?.experienceId).toBe('run')
+  })
+
+  it('연중 운영 프로그램이 기획전을 밀어내지 않는다', () => {
+    const picked = selectShortlist(
+      [
+        candidate({ experienceId: 'yearlong', venueKey: 'a', endsInDays: 150, durationDays: 360 }),
+        candidate({ experienceId: 'run', venueKey: 'b', endsInDays: 30, durationDays: 60 }),
+      ],
+      { limit: 30 },
+    )
+    expect(picked[0]?.experienceId).toBe('run')
+  })
+})
+
+describe('runPenalty', () => {
+  it('기획전다운 회기에는 벌점이 없다', () => {
+    expect(runPenalty(14)).toBe(0)
+    expect(runPenalty(44)).toBe(0)
+    expect(runPenalty(120)).toBe(0)
+  })
+
+  it('하루짜리와 연중 운영을 모두 뒤로 민다', () => {
+    expect(runPenalty(1)).toBeGreaterThan(0)
+    expect(runPenalty(365)).toBeGreaterThan(0)
+  })
+
+  it('짧은 쪽을 더 강하게 민다', () => {
+    // 5개월 대형 기획전은 여전히 좋은 후보다. 하루짜리 프로그램은 아니다.
+    expect(runPenalty(1)).toBeGreaterThan(runPenalty(150))
   })
 })
 

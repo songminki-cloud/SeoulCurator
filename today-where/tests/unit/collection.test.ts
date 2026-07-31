@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  isEffectivelyPermanent,
+  isRealPlace,
   isUsable,
   mapCategory,
   normalize,
@@ -158,6 +160,38 @@ describe('isUsable', () => {
 
   it('이미 끝난 것은 제외한다', () => {
     expect(isUsable(normalize(row({ END_DATE: '2026-06-30' })), today)).toBe(false)
+  })
+})
+
+describe('isRealPlace', () => {
+  it('갈 수 없는 곳은 장소가 아니다', () => {
+    expect(isRealPlace('온라인 접수')).toBe(false)
+    expect(isRealPlace('온라인 ZOOM 또는 자기사랑 세미나실')).toBe(false)
+    expect(isRealPlace('공연별 상이')).toBe(false)
+    expect(isRealPlace('장소 미정')).toBe(false)
+  })
+
+  it('실제 장소는 통과시킨다', () => {
+    expect(isRealPlace('세종체임버홀')).toBe(true)
+    expect(isRealPlace('서울시립 북서울미술관')).toBe(true)
+  })
+})
+
+describe('isEffectivelyPermanent', () => {
+  const today = new Date('2026-07-31T00:00:00Z')
+
+  it('2년 넘게 남은 것은 상설로 본다', () => {
+    expect(isEffectivelyPermanent(normalize(row({ END_DATE: '2099-12-31' })), today)).toBe(true)
+    expect(isEffectivelyPermanent(normalize(row({ END_DATE: '2029-12-30' })), today)).toBe(true)
+  })
+
+  it('연도 오타도 여기서 걸린다', () => {
+    // 실데이터에 2626-08-08 이 있었다.
+    expect(isEffectivelyPermanent(normalize(row({ END_DATE: '2626-08-08' })), today)).toBe(true)
+  })
+
+  it('정상 회기는 상설이 아니다', () => {
+    expect(isEffectivelyPermanent(normalize(row({ END_DATE: '2026-09-05' })), today)).toBe(false)
   })
 })
 

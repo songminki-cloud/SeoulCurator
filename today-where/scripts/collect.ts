@@ -18,6 +18,7 @@ import { dirname } from 'node:path'
 import {
   CollectionError,
   fetchAllSeoulEvents,
+  isEffectivelyPermanent,
   isUsable,
   normalize,
   type NormalizedEvent,
@@ -242,7 +243,10 @@ async function main() {
 
   const normalized = rows.map(normalize)
   const usable = normalized.filter((event) => isUsable(event, today))
-  const live = usable.filter((event) => runningToday(event, today))
+  // 상설·연중 운영은 "왜 오늘인가"의 답이 아니다. 적재는 하되 후보에서는 뺀다.
+  const live = usable.filter(
+    (event) => runningToday(event, today) && !isEffectivelyPermanent(event, today),
+  )
 
   console.log(`발행 후보 가능 ${usable.length}건 / 제외 ${normalized.length - usable.length}건`)
   console.log(`누락 필드: ${summarize(normalized)}`)

@@ -62,6 +62,28 @@ const QUOTA: Record<ShortlistBucket, number> = {
 
 const BUCKET_ORDER: ShortlistBucket[] = ['ongoing', 'ending_today', 'ending_soon', 'just_started']
 
+/**
+ * 기간으로 매기는 순위 벌점. 낮을수록 위로 온다.
+ *
+ * 처음엔 "기간이 길수록 위로"였다. **틀렸다.** 그렇게 하니 연중 운영 프로그램과
+ * 상설 설치물이 목록을 채웠다 — 서울거리공연 연간 일정, 청년문화패스 모집 공고,
+ * 2099년까지 하는 상설전시.
+ *
+ * 실제로 찾는 것은 **명확한 시작과 끝이 있는 기획**이다. 전시·공연의 전형적인
+ * 회기는 2주에서 4개월 사이고, 그보다 짧으면 소규모 단발 프로그램, 길면 상시 운영에
+ * 가깝다. 그 구간을 벗어난 만큼 뒤로 민다.
+ *
+ * 짧은 쪽보다 긴 쪽을 약하게 미는 이유: 3주짜리 전시가 8개월짜리 상설보다 이 제품에
+ * 맞지만, 5개월 대형 기획전은 여전히 좋은 후보다. 밀되 버리지는 않는다.
+ */
+const IDEAL_RUN = { min: 14, max: 120 } as const
+
+export function runPenalty(durationDays: number): number {
+  if (durationDays < IDEAL_RUN.min) return (IDEAL_RUN.min - durationDays) * 4
+  if (durationDays > IDEAL_RUN.max) return (durationDays - IDEAL_RUN.max) * 0.5
+  return 0
+}
+
 export type ShortlistOptions = {
   limit?: number
   /** 한 분류가 목록을 먹지 않게 한다. 실데이터에서 workshop이 39%였다. */
@@ -86,16 +108,9 @@ export function selectShortlist(
     if (bucket) buckets.get(bucket)?.push(candidate)
   }
 
-  // 각 칸 안에서는 **기간이 긴 것부터.**
-  //
-  // 지금 가진 데이터에 유명도 신호가 없다. 대신 기간은 있다. 두 달 걸어두는 기획전과
-  // 하루짜리 프로그램 사이에 규모 차이가 있는 것은 대체로 사실이고, 이건 지어낸 값이
-  // 아니라 수집된 값이다.
-  //
-  // 완벽한 대리 지표가 아니다. 짧고 훌륭한 공연이 밀린다. 그래서 이건 **순위일 뿐
-  // 판정이 아니고**, 화면에 "규모가 크다"고 쓰지 않으며, 최종 선택은 사람이 한다.
+  // 각 칸 안에서는 **기획전다운 기간**을 위로 둔다.
   for (const list of buckets.values()) {
-    list.sort((a, b) => b.durationDays - a.durationDays || a.endsInDays - b.endsInDays)
+    list.sort((a, b) => runPenalty(a.durationDays) - runPenalty(b.durationDays) || a.endsInDays - b.endsInDays)
   }
 
   const selected: ShortlistCandidate[] = []
