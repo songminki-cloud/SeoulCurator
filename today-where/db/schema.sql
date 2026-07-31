@@ -268,8 +268,11 @@ CREATE TRIGGER evidence_ledger_immutable
 CREATE TABLE editorial_proposals (
   proposal_id   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   experience_id uuid NOT NULL REFERENCES experiences(experience_id),
-  why_today_ko  text NOT NULL,
-  why_today_en  text,
+  -- 카드용 1문장 / 상세용 2-3문장 (EDITORIAL_VOICE.md §2)
+  why_today_ko        text NOT NULL,
+  why_today_en        text,
+  why_today_detail_ko text,
+  why_today_detail_en text,
   audience      text,
   rationale     text NOT NULL,               -- 설명가능성 (PRINCIPLES.md 원칙 7)
   quality_score smallint,
@@ -326,6 +329,8 @@ CREATE TABLE recommendations (
   -- 발행 시점의 문구를 고정 보존한다 — 나중에 재생성해도 과거 추천이 재현 가능해야 한다.
   why_today_ko        text NOT NULL,
   why_today_en        text,
+  why_today_detail_ko text,
+  why_today_detail_en text,
   rank                smallint NOT NULL,
   published_at        timestamptz NOT NULL DEFAULT now(),
   expires_at          timestamptz NOT NULL,

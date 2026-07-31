@@ -64,6 +64,7 @@ v1.0 구현 스펙 → v0.1 Draft → `PRD_v0.2.md`.
 | 파일 | 내용 |
 |---|---|
 | `docs/DECISIONS.md` | 미결 12건의 확정 결정, 태그 체계, 폐기 구절 목록 |
+| `docs/EDITORIAL_VOICE.md` | 글쓰기 기준. 말투, AI 티 제거, 할루시네이션 게이트 |
 | `docs/SOURCES.md` | 실제 데이터 제공자, 신뢰 계층 매핑, 갱신 주기 |
 | `docs/API_v1.md` | 응답 봉투 충돌 해소, 공개·관리 엔드포인트 |
 | `docs/ROADMAP.md` | Phase 0–6 (미확보 문서였음) |

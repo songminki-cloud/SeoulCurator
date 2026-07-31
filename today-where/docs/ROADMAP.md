@@ -71,9 +71,10 @@ Phase 2와 병행 가능하다. 사실 확정 경로(계층 1–4)와 분리되�
 
 **목표**: 파이프라인이 끝까지 돈다.
 
-- Editorial Worker → `editorial_proposals`
+- Editorial Worker → `editorial_proposals`. 프롬프트에 `EDITORIAL_VOICE.md` §8 반영
 - Chief Editor 판정 (다양성·중복·신선도)
-- QA Worker (근거 완결성, 링크, 만료, 스키마)
+- QA Worker (근거 완결성, 링크, 만료, 스키마) + **글쓰기 기계 검사**
+  (`EDITORIAL_VOICE.md` §6 — 금지어, AI 패턴, 도입 반복, 종결어미)
 - hold 큐와 어드민 승인 화면
 - **첫 30일은 전량 사람 승인** (`DECISIONS.md` D-6)
 
