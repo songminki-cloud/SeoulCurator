@@ -23,6 +23,8 @@ import {
   type NormalizedEvent,
   type SeoulEventRow,
 } from '../src/services/collection/seoul-event'
+import { selectShortlist } from '../src/services/editorial/shortlist'
+import { venueGroupKey } from '../src/lib/venue'
 // ingest / rules 는 Prisma를 끌어온다. --dry-run 만 하려는 사람에게 DB 준비를
 // 강요하지 않으려고 필요한 순간에만 불러온다.
 
@@ -257,27 +259,32 @@ async function main() {
   unmatchedCategories(rows, normalized)
 
   if (options.dryRun) {
-    // 마감 임박 순 + 장소 중복 제거. 발행 배치(rules.ts)가 고르는 방식과 같게 보여준다.
-    // 같은 건물에서 여러 개가 올라오면 추천이 아니라 시간표가 된다.
-    const seenVenues = new Set<string>()
-    const preview = [...live]
-      .sort((a, b) => (a.endDate?.getTime() ?? 0) - (b.endDate?.getTime() ?? 0))
-      .filter((event) => {
-        if (seenVenues.has(event.venueName)) return false
-        seenVenues.add(event.venueName)
-        return true
-      })
+    // 승인 큐가 실제로 어떤 모양이 되는지 보여준다. 선정 규칙은 shortlist.ts 하나뿐이고
+    // 여기서도 같은 함수를 쓴다 — 미리보기와 배치가 다른 목록을 내면 미리보기가 쓸모없다.
+    const byId = new Map(live.map((event, index) => [`${index}`, event]))
+    const shortlist = selectShortlist(
+      live.map((event, index) => ({
+        experienceId: `${index}`,
+        venueKey: venueGroupKey(event.venueName),
+        category: event.category,
+        district: event.district,
+        endsInDays: Math.round(((event.endDate?.getTime() ?? 0) - today.getTime()) / 86_400_000),
+        startedDaysAgo: Math.round(
+          (today.getTime() - (event.startDate?.getTime() ?? 0)) / 86_400_000,
+        ),
+      })),
+      { limit: 30 },
+    )
 
-    console.log('\n--dry-run: 오늘 진행 중, 마감 임박 순, 장소 중복 제거 후 10건.\n')
-    if (preview.length === 0) {
-      console.log('  오늘 진행 중인 항목이 없다. --limit 을 늘려 더 넓게 받아볼 것.')
+    console.log(`\n--dry-run: 승인 큐에 올라갈 후보 ${shortlist.length}건 (D-15 선정 규칙 적용)\n`)
+    if (shortlist.length === 0) {
+      console.log('  후보가 없다. --limit 을 늘려 더 넓게 받아볼 것.')
     }
-    for (const event of preview.slice(0, 10)) {
-      const endsIn = Math.round(
-        ((event.endDate?.getTime() ?? 0) - today.getTime()) / 86_400_000,
-      )
+    for (const item of shortlist) {
+      const event = byId.get(item.experienceId)
+      if (!event) continue
       const period = `${event.startDate?.toISOString().slice(0, 10)} ~ ${event.endDate?.toISOString().slice(0, 10)}`
-      console.log(`  [D-${endsIn}] ${event.externalTitle}`)
+      console.log(`  [D-${item.endsInDays}] [${event.category}] ${event.externalTitle}`)
       console.log(`    ${event.venueName} · ${event.district ?? '구 미상'} · ${period}`)
     }
     return

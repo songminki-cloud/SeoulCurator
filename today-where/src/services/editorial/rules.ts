@@ -1,4 +1,6 @@
 import { db } from '@/lib/db'
+import { venueGroupKey } from '@/lib/venue'
+import { selectShortlist, type ShortlistCandidate } from './shortlist'
 
 /**
  * 규칙 기반 편집 제안.
@@ -17,7 +19,6 @@ export type RuleProposal = {
   whyToday: string
   whyTodayDetail: string | null
   evidenceIds: string[]
-  rank: number
 }
 
 function daysBetween(from: Date, to: Date): number {
@@ -50,16 +51,17 @@ export function startingSentence(startedDaysAgo: number): string | null {
 }
 
 /**
- * 발행 후보를 만든다.
+ * 승인 대기 후보를 만든다 (`DECISIONS.md` D-15).
  *
- * 마감이 임박한 순으로 고른다 — 이 제품이 답하는 질문이 "왜 오늘인가"이고,
- * 규칙만으로 말할 수 있는 가장 정직한 이유가 마감이기 때문이다.
+ * 발행 목록이 아니다. **운영자가 훑을 목록**이다. 규칙은 좋은 것을 고르지 않고
+ * 골고루 남기며, 무엇을 발행할지는 사람이 정한다 — 데이터에 유명도 신호가 없기
+ * 때문이다 (`OPEN_QUESTIONS.md` Q8).
  */
-export async function buildRuleProposals(limit = 7): Promise<RuleProposal[]> {
+export async function buildRuleProposals(limit = 30): Promise<RuleProposal[]> {
   const today = new Date()
   today.setUTCHours(0, 0, 0, 0)
 
-  const candidates = await db.experiences.findMany({
+  const rows = await db.experiences.findMany({
     where: {
       status: 'verified',
       is_permanent: false,
@@ -71,45 +73,47 @@ export async function buildRuleProposals(limit = 7): Promise<RuleProposal[]> {
         where: { claim_type: 'end_date', superseded_by: null, verification_state: 'verified' },
         take: 1,
       },
-      experience_images: { where: { is_hero: true }, take: 1 },
+      venues: { select: { district: true, name_ko: true } },
     },
     orderBy: { end_date: 'asc' },
-    // 넉넉히 받아 아래에서 거른다. 마감 임박 순 상위는 같은 장소가 몰려 있다.
-    take: limit * 30,
   })
 
+  // 근거 없는 항목은 후보가 아니다 (PRINCIPLES.md 원칙 1).
+  const withEvidence = rows.filter((row) => row.evidence[0] && row.end_date)
+
+  const candidates: ShortlistCandidate[] = withEvidence.map((row) => ({
+    experienceId: row.experience_id,
+    // venue_id가 아니라 건물 단위로 묶는다. 층·호실이 다르면 다른 venue가 되기 때문이다.
+    venueKey: venueGroupKey(row.venues?.name_ko ?? row.venue_id),
+    category: row.category,
+    district: row.venues?.district ?? null,
+    endsInDays: daysBetween(today, row.end_date!),
+    startedDaysAgo: row.start_date ? daysBetween(row.start_date, today) : Number.MAX_SAFE_INTEGER,
+  }))
+
+  const shortlist = selectShortlist(candidates, { limit })
+  const byId = new Map(withEvidence.map((row) => [row.experience_id, row]))
+
   const proposals: RuleProposal[] = []
-  const usedVenues = new Set<string>()
 
-  for (const candidate of candidates) {
-    // 한 장소에서 하루 하나만. 실데이터에서 마포아트센터 한 곳이 상위 열 자리 중
-    // 셋을 차지했다. 같은 건물 목록은 추천이 아니라 시간표다.
-    if (usedVenues.has(candidate.venue_id)) continue
-
-    // 근거 없는 항목은 발행 후보가 아니다 (PRINCIPLES.md 원칙 1).
-    const evidence = candidate.evidence[0]
-    if (!evidence || !candidate.end_date) continue
-
-    const endsInDays = daysBetween(today, candidate.end_date)
-    const startedDaysAgo = candidate.start_date ? daysBetween(candidate.start_date, today) : null
+  for (const candidate of shortlist) {
+    const row = byId.get(candidate.experienceId)
+    const evidence = row?.evidence[0]
+    if (!row || !evidence) continue
 
     const why =
-      endingSentence(endsInDays, today.getUTCDay()) ??
-      (startedDaysAgo !== null ? startingSentence(startedDaysAgo) : null)
+      endingSentence(candidate.endsInDays, today.getUTCDay()) ??
+      startingSentence(candidate.startedDaysAgo)
 
-    // 오늘이어야 할 이유를 근거에서 못 만들면 발행하지 않는다.
+    // 오늘이어야 할 이유를 근거에서 못 만들면 후보로 올리지 않는다.
     if (!why) continue
 
-    usedVenues.add(candidate.venue_id)
     proposals.push({
-      experienceId: candidate.experience_id,
+      experienceId: candidate.experienceId,
       whyToday: why,
       whyTodayDetail: null,
       evidenceIds: [evidence.evidence_id],
-      rank: proposals.length + 1,
     })
-
-    if (proposals.length >= limit) break
   }
 
   return proposals

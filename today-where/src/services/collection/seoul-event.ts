@@ -191,7 +191,7 @@ export type NormalizedEvent = {
 const CATEGORY_MAP: Array<[RegExp, ExperienceCategory]> = [
   [/전시|미술/, 'exhibition'],
   [/축제/, 'festival'],
-  [/콘서트|클래식|무용|국악|뮤지컬|오페라|연극|영화/, 'performance'],
+  [/콘서트|클래식|무용|국악|뮤지컬|오페라|연극|영화|독주|독창/, 'performance'],
   [/교육|체험/, 'workshop'],
 ]
 
