@@ -34,7 +34,7 @@
 | 발행 | 배치 발행, API는 조회만 | `DECISIONS.md` D-5 |
 | 발행량 | 하루 5–7개로 시작 | `DECISIONS.md` D-3 |
 | 자동 발행 | confidence 95+ 자동, 80–94 사람 검토 | `DECISIONS.md` D-6 |
-| MVP 근거 | 공공 API·공식 채널·지도. 소셜 수집 없음 | `DECISIONS.md` D-4 |
+| MVP 근거 | 사실은 계층 1–4만. 소셜·후기는 발견·신호 한정 | `DECISIONS.md` D-4 |
 | 화면 | Home / Detail / Search / Saved / Admin | `DECISIONS.md` D-2 |
 
 ## 구조
