@@ -41,8 +41,11 @@ npx playwright test
 # 1) 첫 실행은 반드시 DB에 쓰지 않고, 원본을 저장하면서 확인한다
 npm run collect -- --dry-run --save-raw tests/fixtures/seoul-event.json
 
+# 파서가 원본 필드를 제대로 짚었는지 볼 때
+npm run collect -- --dry-run --inspect
+
 # 2) 미리보기가 말이 되면 적재한다
-npm run collect -- --limit 300
+npm run collect -- --limit 2000
 
 # 3) 적재된 것에서 규칙 기반 편집 후보를 만든다 (승인은 사람이 한다)
 npm run collect -- --propose
@@ -54,10 +57,14 @@ npm run collect -- --from-file tests/fixtures/seoul-event.json --dry-run
 **이 컨테이너에서는 돌지 않는다.** 개발 환경의 게이트웨이가 `openapi.seoul.go.kr`,
 `apis.data.go.kr` 로의 외부 호출을 막는다. 수집은 로컬 머신에서 실행할 것.
 
-**파서의 필드 매핑은 아직 실제 응답으로 검증되지 않았다.** 서울시 스펙 문서를 보고
-작성했다. 그래서 모르는 모양이 오면 빈 값을 만들지 않고 예외를 던지게 해 뒀다.
-첫 실행 때 `--save-raw`로 원본을 받아 `tests/fixtures/`에 넣고 파서를 고정하는 것이
-다음 할 일이다.
+**파서는 실제 응답 300행으로 확인했다** (2026-07-31). 기간·장소·좌표·공식 링크가
+300행 전부에서 읽혔다. 다만 `--inspect`가 알려주듯 정규화 성공이 매핑 정확을
+뜻하지는 않는다 — 분류(`CODENAME`)를 잘못 짚으면 전부 '전시'로 떨어지고 그건
+에러 없이 지나간다.
+
+**이 데이터셋은 2만 행에 가깝고 과거 행사가 섞여 있다.** 정렬 순서를 우리가 지정할
+수 없어서, 앞쪽 몇백 행만 받으면 오늘 진행 중인 것이 하나도 안 걸릴 수 있다.
+1,000행씩 나눠 넓게 받아 우리 쪽에서 거른다.
 
 수집기가 지키는 것:
 

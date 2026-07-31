@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import {
   CollectionError,
-  fetchSeoulEvents,
+  fetchAllSeoulEvents,
   isUsable,
   normalize,
   type NormalizedEvent,
@@ -37,6 +37,7 @@ type Options = {
   limit: number
   dryRun: boolean
   propose: boolean
+  inspect: boolean
   saveRaw: string | null
   fromFile: string | null
 }
@@ -44,16 +45,24 @@ type Options = {
 const HELP = `
 수집 CLI — 서울 열린데이터광장 문화행사 정보
 
-  --limit <n>        가져올 행 수 (기본 300)
+  --limit <n>        가져올 행 수 (기본 2000, 1000행씩 나눠 받는다)
   --dry-run          DB에 쓰지 않고 결과만 출력
   --propose          적재 후 규칙 기반 편집 후보 생성 (승인은 사람이 한다)
+  --inspect          원본 필드가 실제로 무엇이 오는지 출력 (파서 검증용)
   --save-raw <path>  원본 응답을 파일로 저장
   --from-file <path> 저장해 둔 원본으로 실행 (네트워크 없이 파서 확인용)
   --help
 `.trim()
 
 function parseArgs(argv: string[]): Options | null {
-  const options: Options = { limit: 300, dryRun: false, propose: false, saveRaw: null, fromFile: null }
+  const options: Options = {
+    limit: 2000,
+    dryRun: false,
+    propose: false,
+    inspect: false,
+    saveRaw: null,
+    fromFile: null,
+  }
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
@@ -67,10 +76,13 @@ function parseArgs(argv: string[]): Options | null {
       case '--propose':
         options.propose = true
         break
+      case '--inspect':
+        options.inspect = true
+        break
       case '--limit': {
         const value = Number(argv[++i])
-        if (!Number.isInteger(value) || value < 1 || value > 1000) {
-          throw new Error('--limit 은 1~1000 사이 정수여야 한다 (서울시 API 1회 상한 1000).')
+        if (!Number.isInteger(value) || value < 1 || value > 30_000) {
+          throw new Error('--limit 은 1~30000 사이 정수여야 한다.')
         }
         options.limit = value
         break
@@ -117,6 +129,45 @@ function summarize(events: NormalizedEvent[]): string {
   return [...counts.entries()].map(([field, n]) => `${field} ${n}건`).join(', ')
 }
 
+/**
+ * 원본 필드가 실제로 무엇이 오는지 본다.
+ *
+ * 정규화가 성공했다고 파서가 다 맞은 건 아니다. 못 읽은 필드는 조용히 기본값으로
+ * 떨어진다 — CODENAME을 잘못 짚으면 모든 항목이 '전시'가 되고, 그건 에러 없이
+ * 지나간다. 그래서 원본 키를 직접 센다.
+ */
+function inspect(rows: SeoulEventRow[]): void {
+  const filled = new Map<string, number>()
+  for (const row of rows) {
+    for (const [key, value] of Object.entries(row)) {
+      const isEmpty = value === null || value === undefined || String(value).trim() === ''
+      if (!isEmpty) filled.set(key, (filled.get(key) ?? 0) + 1)
+      else if (!filled.has(key)) filled.set(key, 0)
+    }
+  }
+
+  console.log(`\n원본 필드 (${rows.length}행 기준, 값이 있는 비율)\n`)
+  const sorted = [...filled.entries()].sort((a, b) => b[1] - a[1])
+  for (const [key, count] of sorted) {
+    const pct = Math.round((count / rows.length) * 100)
+    console.log(`  ${key.padEnd(18)} ${String(pct).padStart(3)}%`)
+  }
+
+  const sample = rows[0]
+  if (sample) {
+    console.log('\n첫 행 원본\n')
+    for (const [key, value] of Object.entries(sample)) {
+      console.log(`  ${key.padEnd(18)} ${String(value).slice(0, 80)}`)
+    }
+  }
+}
+
+/** 오늘 진행 중인가. "왜 오늘인가"를 만들 수 있는 것은 이것뿐이다. */
+function runningToday(event: NormalizedEvent, today: Date): boolean {
+  if (!event.startDate || !event.endDate) return false
+  return event.startDate <= today && event.endDate >= today
+}
+
 async function main() {
   let options: Options | null
   try {
@@ -148,7 +199,11 @@ async function main() {
       return
     }
 
-    const result = await fetchSeoulEvents({ apiKey, start: 1, end: options.limit })
+    const result = await fetchAllSeoulEvents({
+      apiKey,
+      limit: options.limit,
+      onPage: (fetched, all) => console.log(`  ${fetched} / ${all}행`),
+    })
     rows = result.rows
     total = result.total
 
@@ -160,17 +215,40 @@ async function main() {
     console.log(`가져옴 ${rows.length}행 (전체 ${total}행)`)
   }
 
+  if (options.inspect) inspect(rows)
+
   const normalized = rows.map(normalize)
   const usable = normalized.filter((event) => isUsable(event, today))
+  const live = usable.filter((event) => runningToday(event, today))
 
   console.log(`발행 후보 가능 ${usable.length}건 / 제외 ${normalized.length - usable.length}건`)
   console.log(`누락 필드: ${summarize(normalized)}`)
 
+  // 이게 진짜 숫자다. 아직 시작 안 한 것은 오늘의 추천이 될 수 없다.
+  console.log(`그중 오늘 진행 중: ${live.length}건`)
+
+  const byCategory = new Map<string, number>()
+  for (const event of usable) byCategory.set(event.category, (byCategory.get(event.category) ?? 0) + 1)
+  console.log(
+    `분류: ${[...byCategory.entries()].map(([category, n]) => `${category} ${n}`).join(', ')}`,
+  )
+
   if (options.dryRun) {
-    console.log('\n--dry-run: DB에 쓰지 않는다. 상위 10건만 미리 본다.\n')
-    for (const event of usable.slice(0, 10)) {
+    // 마감 임박 순. 발행 배치가 고르는 순서와 같게 보여준다.
+    const preview = [...live].sort(
+      (a, b) => (a.endDate?.getTime() ?? 0) - (b.endDate?.getTime() ?? 0),
+    )
+
+    console.log('\n--dry-run: DB에 쓰지 않는다. 오늘 진행 중인 것 중 마감 임박 순 10건.\n')
+    if (preview.length === 0) {
+      console.log('  오늘 진행 중인 항목이 없다. --limit 을 늘려 더 넓게 받아볼 것.')
+    }
+    for (const event of preview.slice(0, 10)) {
+      const endsIn = Math.round(
+        ((event.endDate?.getTime() ?? 0) - today.getTime()) / 86_400_000,
+      )
       const period = `${event.startDate?.toISOString().slice(0, 10)} ~ ${event.endDate?.toISOString().slice(0, 10)}`
-      console.log(`  ${event.externalTitle}`)
+      console.log(`  [D-${endsIn}] ${event.externalTitle}`)
       console.log(`    ${event.venueName} · ${event.district ?? '구 미상'} · ${period}`)
     }
     return

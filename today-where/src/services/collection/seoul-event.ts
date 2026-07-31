@@ -101,6 +101,41 @@ export async function fetchSeoulEvents(options: {
   return { rows: body.row, total: body.list_total_count ?? body.row.length, raw }
 }
 
+/** 서울시는 1회 요청에 1,000행까지만 준다. */
+const PAGE_SIZE = 1000
+
+/**
+ * 여러 페이지를 이어 받는다.
+ *
+ * 이 데이터셋은 2만 행에 가깝고 과거 행사가 섞여 있다. 앞쪽 몇백 행만 보면
+ * 오늘 진행 중인 것이 하나도 안 걸릴 수 있다 — 정렬 순서를 우리가 정하지 못하기
+ * 때문이다. 그래서 넓게 받아서 우리 쪽에서 거른다.
+ */
+export async function fetchAllSeoulEvents(options: {
+  apiKey: string
+  limit: number
+  signal?: AbortSignal
+  onPage?: (fetched: number, total: number) => void
+}): Promise<{ rows: SeoulEventRow[]; total: number; raw: unknown }> {
+  const { apiKey, limit, signal, onPage } = options
+  const rows: SeoulEventRow[] = []
+  let total = 0
+
+  for (let start = 1; start <= limit; start += PAGE_SIZE) {
+    const end = Math.min(start + PAGE_SIZE - 1, limit)
+    const page = await fetchSeoulEvents({ apiKey, start, end, signal })
+    rows.push(...page.rows)
+    total = page.total
+    onPage?.(rows.length, total)
+
+    // 더 줄 게 없으면 멈춘다. 빈 페이지를 계속 부르지 않는다.
+    if (page.rows.length < end - start + 1 || rows.length >= total) break
+  }
+
+  // 저장했다가 --from-file로 다시 돌릴 수 있게 원래 응답 모양으로 되싼다.
+  return { rows, total, raw: { [SERVICE]: { list_total_count: total, row: rows } } }
+}
+
 // ─────────────────────────────────────────────────────────────
 // 정규화
 // ─────────────────────────────────────────────────────────────
