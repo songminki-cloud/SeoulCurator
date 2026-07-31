@@ -162,6 +162,27 @@ function inspect(rows: SeoulEventRow[]): void {
   }
 }
 
+/**
+ * 매핑에 걸리지 않은 CODENAME을 세어 보여준다.
+ *
+ * 'category N건'이라는 숫자만으로는 무엇을 채워야 할지 알 수 없다. 실제 값이 필요하다.
+ */
+function unmatchedCategories(rows: SeoulEventRow[], events: NormalizedEvent[]): void {
+  const counts = new Map<string, number>()
+  events.forEach((event, index) => {
+    if (!event.missing.includes('category')) return
+    const codename = rows[index]?.CODENAME?.trim() || '(빈 값)'
+    counts.set(codename, (counts.get(codename) ?? 0) + 1)
+  })
+  if (counts.size === 0) return
+
+  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1])
+  console.log('\n매핑 안 된 CODENAME:')
+  for (const [codename, count] of sorted.slice(0, 20)) {
+    console.log(`  ${codename} — ${count}건`)
+  }
+}
+
 /** 오늘 진행 중인가. "왜 오늘인가"를 만들 수 있는 것은 이것뿐이다. */
 function runningToday(event: NormalizedEvent, today: Date): boolean {
   if (!event.startDate || !event.endDate) return false
@@ -233,13 +254,21 @@ async function main() {
     `분류: ${[...byCategory.entries()].map(([category, n]) => `${category} ${n}`).join(', ')}`,
   )
 
-  if (options.dryRun) {
-    // 마감 임박 순. 발행 배치가 고르는 순서와 같게 보여준다.
-    const preview = [...live].sort(
-      (a, b) => (a.endDate?.getTime() ?? 0) - (b.endDate?.getTime() ?? 0),
-    )
+  unmatchedCategories(rows, normalized)
 
-    console.log('\n--dry-run: DB에 쓰지 않는다. 오늘 진행 중인 것 중 마감 임박 순 10건.\n')
+  if (options.dryRun) {
+    // 마감 임박 순 + 장소 중복 제거. 발행 배치(rules.ts)가 고르는 방식과 같게 보여준다.
+    // 같은 건물에서 여러 개가 올라오면 추천이 아니라 시간표가 된다.
+    const seenVenues = new Set<string>()
+    const preview = [...live]
+      .sort((a, b) => (a.endDate?.getTime() ?? 0) - (b.endDate?.getTime() ?? 0))
+      .filter((event) => {
+        if (seenVenues.has(event.venueName)) return false
+        seenVenues.add(event.venueName)
+        return true
+      })
+
+    console.log('\n--dry-run: 오늘 진행 중, 마감 임박 순, 장소 중복 제거 후 10건.\n')
     if (preview.length === 0) {
       console.log('  오늘 진행 중인 항목이 없다. --limit 을 늘려 더 넓게 받아볼 것.')
     }
