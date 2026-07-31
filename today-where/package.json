@@ -19,6 +19,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "collect": "tsx scripts/collect.ts",
     "propose": "tsx scripts/propose.ts",
+    "import:popups": "tsx scripts/import-popups.ts",
     "check": "npm run typecheck && npm run lint && npm run test"
   },
   "dependencies": {

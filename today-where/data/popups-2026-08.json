@@ -1,0 +1,83 @@
+{
+  "collectedAt": "2026-07-31",
+  "note": "웹 검색으로 찾은 실제 서울 팝업·이벤트. 각 항목의 sources 는 확인에 쓴 보도이며 근거가 아니다(계층 7). 등록 후 /admin 에서 공식 페이지를 열어 기간을 확인하고 승인할 것.",
+  "items": [
+    {
+      "title": "T1 팝업 — 암행천문: 별을 헤다",
+      "category": "popup",
+      "venueName": "T팩토리 성수",
+      "address": "서울 성동구 연무장1길 7-1",
+      "district": "성동구",
+      "startDate": "2026-07-02",
+      "endDate": "2026-09-13",
+      "isFree": true,
+      "officialUrl": "https://www.t1.gg/",
+      "description": "T1의 우승 트로피와 선수 실착 유니폼을 전시한다. 매일 11:00~20:00.",
+      "sources": [
+        "https://www.khgames.co.kr/news/articleView.html?idxno=305213",
+        "https://www.gamevu.co.kr/news/articleView.html?idxno=59104"
+      ],
+      "confidence": "기간·주소·운영시간이 복수 매체에서 일치"
+    },
+    {
+      "title": "무뷰페 인 성수",
+      "category": "festival",
+      "venueName": "무신사 메가스토어 성수",
+      "address": "서울 성동구 아차산로 100",
+      "district": "성동구",
+      "startDate": "2026-08-21",
+      "endDate": "2026-08-23",
+      "isFree": false,
+      "officialUrl": "https://www.musinsa.com/",
+      "description": "무신사 뷰티가 여는 대형 행사. 65개 뷰티 브랜드가 참여한다. 얼리버드 19,000원, 일반 28,000원.",
+      "sources": [
+        "https://www.hankyung.com/article/202607291892g",
+        "https://zdnet.co.kr/view/?no=20260729095621",
+        "https://biz.heraldcorp.com/article/10823628"
+      ],
+      "confidence": "기간·규모·가격이 3개 매체에서 일치. 정확한 회장 주소는 공식 페이지에서 확인 필요"
+    },
+    {
+      "title": "서울팝콘 by CCXP",
+      "category": "festival",
+      "venueName": "코엑스",
+      "address": "서울 강남구 영동대로 513",
+      "district": "강남구",
+      "startDate": "2026-08-14",
+      "endDate": "2026-08-16",
+      "isFree": false,
+      "officialUrl": "https://seoulpopcon.org/",
+      "description": "게임·영화·애니메이션·웹툰·음악을 다루는 팝 컬처 행사.",
+      "sources": ["https://seoulpopcon.org/133"],
+      "confidence": "공식 사이트 확인"
+    },
+    {
+      "title": "디 애퍼처 2026 가을 컬렉션 팝업",
+      "category": "popup",
+      "venueName": "더현대 서울",
+      "address": "서울 영등포구 여의대로 108",
+      "district": "영등포구",
+      "startDate": "2026-07-31",
+      "endDate": "2026-08-09",
+      "isFree": true,
+      "officialUrl": "https://www.thehyundai.com/",
+      "description": "3층 팝업 스튜디오 B.",
+      "sources": ["https://www.insight.co.kr/news/565814"],
+      "confidence": "단일 매체. 공식 페이지에서 재확인 필요"
+    },
+    {
+      "title": "HDEX 팝업",
+      "category": "popup",
+      "venueName": "더현대 서울",
+      "address": "서울 영등포구 여의대로 108",
+      "district": "영등포구",
+      "startDate": "2026-08-18",
+      "endDate": "2026-08-31",
+      "isFree": true,
+      "officialUrl": "https://www.thehyundai.com/",
+      "description": null,
+      "sources": ["https://popga.co.kr/content/magazine/337"],
+      "confidence": "낮음. 기간만 확인됨"
+    }
+  ]
+}
