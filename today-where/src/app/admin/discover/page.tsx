@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { isSignedIn } from '@/lib/admin-auth'
-import { DISCOVERY_QUERIES, hasGoogleSearchKeys } from '@/services/discovery/google'
+import { DISCOVERY_QUERIES } from '@/services/discovery/rss'
 import { cachedDiscover } from '@/services/discovery/cache'
 import { refresh } from './actions'
 
@@ -9,17 +9,16 @@ export const dynamic = 'force-dynamic'
 
 function relative(date: Date | null): string {
   if (!date) return ''
-  const days = Math.floor((Date.now() - date.getTime()) / 86_400_000)
-  if (days <= 0) return '오늘'
-  if (days === 1) return '어제'
-  return `${days}일 전`
+  const hours = Math.floor((Date.now() - date.getTime()) / 3_600_000)
+  if (hours < 1) return '방금'
+  if (hours < 24) return `${hours}시간 전`
+  return `${Math.floor(hours / 24)}일 전`
 }
 
 export default async function DiscoverPage() {
   if (!(await isSignedIn())) redirect('/admin/login')
 
-  const ready = hasGoogleSearchKeys()
-  const result = ready ? await cachedDiscover() : { hits: [], errors: [], queriesUsed: 0 }
+  const result = await cachedDiscover()
 
   return (
     <main className="admin-main">
@@ -41,67 +40,48 @@ export default async function DiscoverPage() {
         </div>
       </header>
 
-      {!ready ? (
-        <p className="admin-empty">
-          구글 검색 키가 없습니다. <code>.env</code>에 <code>GOOGLE_CSE_KEY</code>와{' '}
-          <code>GOOGLE_CSE_ID</code>를 넣어주세요. Google Cloud에서 Custom Search API를 켜고,
-          programmablesearchengine.google.com 에서 &ldquo;전체 웹 검색&rdquo; 엔진을 만들면
-          검색엔진 ID가 나옵니다.
-        </p>
-      ) : (
-        <>
-          <div className="discover-status">
-            <span>
-              검색어 {DISCOVERY_QUERIES.length}개 · 최근 3주 · 결과 {result.hits.length}건
-            </span>
-            <form action={refresh}>
-              <button type="submit" className="admin-logout">
-                다시 찾기
-              </button>
-            </form>
-          </div>
-          <p className="entry-hint">
-            결과는 6시간 캐시합니다. 무료 구간이 하루 100쿼리이고 한 바퀴가{' '}
-            {DISCOVERY_QUERIES.length}쿼리입니다.
-          </p>
+      <div className="discover-status">
+        <span>
+          피드 {result.feedsRead}/{DISCOVERY_QUERIES.length} · 최근 3주 · {result.hits.length}건
+        </span>
+        <form action={refresh}>
+          <button type="submit" className="admin-logout">
+            다시 찾기
+          </button>
+        </form>
+      </div>
+      <p className="entry-hint">
+        RSS라 API 키도 쿼터도 없습니다. 결과는 1시간 캐시합니다.
+      </p>
 
-          {result.errors.length > 0 && (
-            <p className="queue-error">{result.errors.slice(0, 3).join(' / ')}</p>
-          )}
-          {result.hits.length === 0 && result.errors.length === 0 && (
-            <p className="admin-empty">최근 언급이 없습니다.</p>
-          )}
-
-          <ul className="discover-list">
-            {result.hits.map((hit) => (
-              <li key={hit.url}>
-                <p className="discover-meta">
-                  <span className={hit.kind === 'news' ? 'discover-news' : undefined}>
-                    {hit.kind === 'news' ? '뉴스' : hit.host}
-                  </span>
-                  <span>{relative(hit.publishedAt)}</span>
-                  <span className="discover-query">{hit.query}</span>
-                </p>
-                <a
-                  href={hit.url}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="discover-title"
-                >
-                  {hit.title}
-                </a>
-                <p className="discover-snippet">{hit.snippet}</p>
-                <Link
-                  href={`/admin/new?url=${encodeURIComponent(hit.url)}`}
-                  className="discover-add"
-                >
-                  이걸로 등록 시작
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
+      {result.errors.length > 0 && (
+        <p className="queue-error">{result.errors.slice(0, 2).join(' / ')}</p>
       )}
+      {result.hits.length === 0 && result.errors.length === 0 && (
+        <p className="admin-empty">최근 언급이 없습니다.</p>
+      )}
+
+      <ul className="discover-list">
+        {result.hits.map((hit) => (
+          <li key={hit.url}>
+            <p className="discover-meta">
+              <span className="discover-news">{hit.source}</span>
+              <span>{relative(hit.publishedAt)}</span>
+              {hit.matched.length > 1 && (
+                <span className="discover-hot">{hit.matched.length}개 검색어</span>
+              )}
+              <span className="discover-query">{hit.matched[0]}</span>
+            </p>
+            <a href={hit.url} target="_blank" rel="noreferrer noopener" className="discover-title">
+              {hit.title}
+            </a>
+            {hit.snippet && <p className="discover-snippet">{hit.snippet}</p>}
+            <Link href={`/admin/new?url=${encodeURIComponent(hit.url)}`} className="discover-add">
+              이걸로 등록 시작
+            </Link>
+          </li>
+        ))}
+      </ul>
     </main>
   )
 }
