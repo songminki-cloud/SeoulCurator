@@ -18,8 +18,11 @@ createdb todaywhere
 psql "$DATABASE_URL" -f db/schema.sql   # 스키마 정본은 이 SQL이다
 npx prisma db pull                       # SQL → prisma/schema.prisma
 npx prisma generate                      # 타입 생성
-npm run db:seed                          # 개발용 가상 데이터
 ```
+
+**시드와 실제 수집은 같이 쓰지 않는다.** `npm run db:seed`는 화면을 확인하려고 만든
+가상 데이터다. 실제 데이터를 넣을 거라면 시드를 돌리지 말 것 — 승인 큐에서 진짜와
+가짜가 섞이고, 화면상 구분이 안 된다. 이미 섞였다면 DB를 비우고 다시 시작한다.
 
 ## 매일
 
