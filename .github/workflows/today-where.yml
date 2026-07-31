@@ -1,0 +1,71 @@
+name: today-where
+
+on:
+  push:
+    paths: ['today-where/**', '.github/workflows/today-where.yml']
+  pull_request:
+    paths: ['today-where/**', '.github/workflows/today-where.yml']
+
+defaults:
+  run:
+    working-directory: today-where
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: todaywhere
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/todaywhere
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: today-where/package-lock.json
+
+      - run: npm ci
+
+      # 스키마 정본은 db/schema.sql 이다 (ENGINEERING_STANDARDS: forward-only).
+      # 빈 DB에서 적용되는지가 DoD의 첫 항목이다 (ROADMAP Phase 0).
+      - name: 스키마 적용
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
+
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
+
+      - name: 시드
+        run: npm run db:seed
+
+      - run: npm run build
+
+      - name: 브라우저 설치
+        run: npx playwright install --with-deps chromium
+
+      # 서버 기동은 playwright.config.ts의 webServer가 담당한다.
+      - name: E2E
+        run: npx playwright test
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: today-where/playwright-report/

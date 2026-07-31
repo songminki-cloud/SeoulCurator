@@ -1,0 +1,563 @@
+/* 디자인 토큰
+ * UI_UX.md: Calm / Editorial / Premium / Minimal / Trustworthy
+ * 회피: Clickbait, 과한 배지, 시선을 끄는 색
+ *
+ * 색은 셋뿐이다 — 종이, 잉크, 강조. 강조는 시간에 관한 것에만 쓴다
+ * (마감 임박 등). 그 외에는 잉크의 농도로만 위계를 만든다. */
+
+:root {
+  --paper: #faf8f5;
+  --paper-raised: #ffffff;
+  --paper-sunken: #f2efea;
+
+  --ink: #16130f;
+  --ink-muted: #57514a;
+  --ink-faint: #8b847b;
+
+  --rule: #e3ded6;
+  --rule-strong: #cfc8bd;
+
+  /* 강조색은 시간 압박에만 쓴다. 장식으로 쓰지 않는다. */
+  --urgent: #9a3412;
+  --urgent-bg: #fdf0e9;
+
+  --focus: #1f5f8b;
+
+  --serif: 'Iowan Old Style', 'Apple Garamond', Georgia, 'Nanum Myeongjo',
+    'Noto Serif KR', serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo',
+    'Malgun Gothic', system-ui, sans-serif;
+
+  --step--1: clamp(0.79rem, 0.77rem + 0.1vw, 0.84rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.09rem);
+  --step-1: clamp(1.2rem, 1.13rem + 0.36vw, 1.42rem);
+  --step-2: clamp(1.44rem, 1.32rem + 0.6vw, 1.84rem);
+  --step-3: clamp(1.73rem, 1.54rem + 0.95vw, 2.39rem);
+
+  --gap: 1rem;
+  --gap-lg: 1.75rem;
+  --measure: 34rem;
+  --radius: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14120f;
+    --paper-raised: #1c1916;
+    --paper-sunken: #100e0c;
+    --ink: #f0ece6;
+    --ink-muted: #b0a89e;
+    --ink-faint: #7d766d;
+    --rule: #2c2823;
+    --rule-strong: #423c35;
+    --urgent: #f0a37a;
+    --urgent-bg: #2a1a12;
+    --focus: #7ab5dd;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--step-0);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+p {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* 화면 낭독기 전용 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--paper-raised);
+  color: var(--ink);
+  padding: 0.75rem 1rem;
+  z-index: 100;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+/* 레이아웃 */
+.shell {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0 var(--gap) 5rem;
+}
+
+.stack > * + * {
+  margin-top: var(--gap);
+}
+
+.stack-lg > * + * {
+  margin-top: var(--gap-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── 머리말 ────────────────────────────────────────────── */
+.masthead {
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.masthead-inner {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.25rem var(--gap) 0.75rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem var(--gap);
+  flex-wrap: wrap;
+}
+
+/* 아주 좁은 화면에서는 언어 버튼을 아래 줄로 내린다. */
+@media (max-width: 27rem) {
+  .masthead-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.wordmark {
+  text-decoration: none;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.wordmark-name {
+  font-family: var(--serif);
+  font-size: var(--step-1);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.wordmark-region {
+  font-size: var(--step--1);
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.lang {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  /* 좁은 화면에서 워드마크에 밀려 잘리지 않게 한다. */
+  min-width: 0;
+}
+
+.lang-btn {
+  background: none;
+  border: 0;
+  padding: 0.2rem 0.4rem;
+  font: inherit;
+  font-size: var(--step--1);
+  color: var(--ink-faint);
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+
+.lang-btn:hover {
+  color: var(--ink);
+}
+
+.lang-btn[aria-current='true'] {
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 var(--ink);
+}
+
+.sitenav {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0 var(--gap);
+  display: flex;
+  gap: 1.25rem;
+}
+
+.sitenav-link {
+  padding: 0.6rem 0 0.7rem;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.sitenav-link[aria-current='page'] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+/* ── 도입부 ────────────────────────────────────────────── */
+.lede {
+  padding: 2.5rem 0 0.5rem;
+}
+
+.lede-title {
+  font-size: var(--step-3);
+}
+
+.lede-context {
+  margin-top: 0.4rem;
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+}
+
+.section-title {
+  font-size: var(--step-1);
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+}
+
+.eyebrow {
+  font-family: var(--sans);
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--ink-faint);
+  margin: 0 0 0.5rem;
+}
+
+/* 자간·대문자 변환은 라틴 문자에만 의미가 있다.
+   한글에 걸면 글자가 흩어져 보인다. */
+:root:lang(en) .eyebrow,
+[lang='en'] .eyebrow {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ── 카드 ──────────────────────────────────────────────── */
+.feed {
+  border-top: 1px solid var(--rule);
+}
+
+.card {
+  padding: var(--gap-lg) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.card-link {
+  text-decoration: none;
+}
+
+.card-title {
+  font-size: var(--step-2);
+}
+
+.card-link:hover .card-title {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* whyToday는 카드에서 가장 중요한 한 줄이다. 제목 다음으로 눈에 들어와야 한다. */
+.card-why {
+  margin-top: 0.5rem;
+  font-family: var(--serif);
+  font-size: var(--step-1);
+  line-height: 1.5;
+  max-width: var(--measure);
+}
+
+.card-facts,
+.facts {
+  margin: var(--gap) 0 0;
+  display: grid;
+  gap: 0.35rem 1.5rem;
+  font-size: var(--step--1);
+}
+
+.card-facts > div,
+.facts > div {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.card-facts dt,
+.facts dt {
+  color: var(--ink-faint);
+  min-width: 4.5rem;
+  flex-shrink: 0;
+}
+
+.card-facts dd,
+.facts dd {
+  margin: 0;
+  color: var(--ink-muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dim {
+  color: var(--ink-faint);
+}
+
+/* 강조색은 시간 압박에만 쓴다 (globals 상단 주석 참조). */
+.urgent {
+  margin-top: 0.75rem;
+  display: inline-block;
+  font-size: var(--step--1);
+  color: var(--urgent);
+  background: var(--urgent-bg);
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius);
+}
+
+/* ── 근거 ──────────────────────────────────────────────── */
+.evidence {
+  margin-top: var(--gap);
+  font-size: var(--step--1);
+  border-left: 2px solid var(--rule);
+  padding-left: 0.85rem;
+}
+
+.evidence li + li {
+  margin-top: 0.3rem;
+}
+
+.evidence-claim {
+  color: var(--ink-muted);
+}
+
+.evidence-source {
+  color: var(--ink-faint);
+}
+
+.evidence-source::before {
+  content: ' — ';
+}
+
+.evidence-full {
+  border-left-color: var(--rule-strong);
+}
+
+/* ── 상세 ──────────────────────────────────────────────── */
+.detail {
+  padding-top: 2rem;
+  /* 하단 고정 액션바가 마지막 내용을 덮지 않게 자리를 비워둔다. */
+  padding-bottom: 4rem;
+}
+
+.whytoday {
+  padding: 0 0 0.25rem;
+}
+
+.whytoday-lead {
+  font-family: var(--serif);
+  font-size: var(--step-2);
+  line-height: 1.45;
+  max-width: var(--measure);
+}
+
+.whytoday-detail {
+  margin-top: 0.75rem;
+  color: var(--ink-muted);
+  max-width: var(--measure);
+}
+
+.detail-title {
+  font-size: var(--step-2);
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.hero {
+  width: 100%;
+  border-radius: var(--radius);
+  background: var(--paper-sunken);
+}
+
+.detail-body {
+  max-width: var(--measure);
+  color: var(--ink-muted);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tag {
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+  background: var(--paper-sunken);
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+}
+
+/* ── 행동 ──────────────────────────────────────────────── */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 0;
+  /* 반투명 그라디언트는 뒤 텍스트가 비쳐 읽기 어렵다. 불투명하게 둔다. */
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+  margin-top: var(--gap-lg);
+}
+
+.action {
+  font: inherit;
+  font-size: var(--step--1);
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.action:hover {
+  border-color: var(--ink-faint);
+}
+
+.action-primary {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+/* ── 검색·저장 ─────────────────────────────────────────── */
+.searchbar {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.searchbar input {
+  flex: 1;
+  font: inherit;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  color: var(--ink);
+  min-width: 0;
+}
+
+.searchbar button {
+  font: inherit;
+  font-size: var(--step--1);
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.result {
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.result a {
+  font-family: var(--serif);
+  font-size: var(--step-1);
+  text-decoration: none;
+}
+
+.result a:hover {
+  text-decoration: underline;
+}
+
+.result p {
+  margin-top: 0.2rem;
+  font-size: var(--step--1);
+}
+
+.empty {
+  padding: 2rem 0;
+  color: var(--ink-faint);
+}
+
+/* ── 꼬리말 ────────────────────────────────────────────── */
+.footer {
+  border-top: 1px solid var(--rule);
+  padding: 1.5rem var(--gap);
+  color: var(--ink-faint);
+  font-size: var(--step--1);
+  text-align: center;
+}

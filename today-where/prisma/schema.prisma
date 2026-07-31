@@ -1,0 +1,410 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model context_snapshots {
+  snapshot_id        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  generated_at       DateTime          @default(now()) @db.Timestamptz(6)
+  snapshot_date      DateTime          @db.Date
+  timezone           String            @default("Asia/Seoul")
+  day_of_week        Int               @db.SmallInt
+  season             String
+  is_holiday         Boolean           @default(false)
+  holiday_name       String?
+  weather_code       String?
+  temperature_c      Decimal?          @db.Decimal(4, 1)
+  precipitation_prob Int?              @db.SmallInt
+  recommendations    recommendations[]
+
+  @@index([snapshot_date(sort: Desc)], map: "context_snapshots_date_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model editorial_proposals {
+  proposal_id         String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  experience_id       String              @db.Uuid
+  why_today_ko        String
+  why_today_detail_ko String?
+  audience            String?
+  rationale           String
+  quality_score       Int?                @db.SmallInt
+  status              editorial_status    @default(candidate)
+  editor              String?
+  decided_at          DateTime?           @db.Timestamptz(6)
+  version             Int                 @default(1)
+  created_at          DateTime            @default(now()) @db.Timestamptz(6)
+  experiences         experiences         @relation(fields: [experience_id], references: [experience_id], onDelete: NoAction, onUpdate: NoAction)
+  proposal_evidence   proposal_evidence[]
+  recommendations     recommendations[]
+
+  @@index([experience_id], map: "editorial_proposals_exp_idx")
+  @@index([status, created_at(sort: Desc)], map: "editorial_proposals_status_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model evidence {
+  evidence_id             String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  experience_id           String                    @db.Uuid
+  claim                   String
+  claim_type              String
+  claim_value             Json?
+  source_id               String                    @db.Uuid
+  truth_level             truth_level
+  confidence              Int                       @db.SmallInt
+  verification_state      verification_state        @default(unverified)
+  conflict_group          String?                   @db.Uuid
+  collected_at            DateTime                  @default(now()) @db.Timestamptz(6)
+  expires_at              DateTime?                 @db.Timestamptz(6)
+  reviewer                String?
+  version                 Int                       @default(1)
+  superseded_by           String?                   @db.Uuid
+  experiences             experiences               @relation(fields: [experience_id], references: [experience_id], onDelete: NoAction, onUpdate: NoAction)
+  sources                 sources                   @relation(fields: [source_id], references: [source_id], onDelete: NoAction, onUpdate: NoAction)
+  evidence                evidence?                 @relation("evidenceToevidence", fields: [superseded_by], references: [evidence_id], onDelete: NoAction, onUpdate: NoAction)
+  other_evidence          evidence[]                @relation("evidenceToevidence")
+  evidence_ledger         evidence_ledger[]
+  proposal_evidence       proposal_evidence[]
+  recommendation_evidence recommendation_evidence[]
+
+  @@index([experience_id], map: "evidence_experience_idx")
+}
+
+model evidence_ledger {
+  ledger_id        String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  evidence_id      String             @db.Uuid
+  version          Int
+  previous_version Int?
+  change_type      ledger_change_type
+  actor            String
+  reason           String
+  confidence       Int?               @db.SmallInt
+  source_reference String?            @db.Uuid
+  created_at       DateTime           @default(now()) @db.Timestamptz(6)
+  evidence         evidence           @relation(fields: [evidence_id], references: [evidence_id], onDelete: NoAction, onUpdate: NoAction)
+  sources          sources?           @relation(fields: [source_reference], references: [source_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([evidence_id, version])
+  @@index([created_at], map: "evidence_ledger_created_idx")
+  @@index([evidence_id, version(sort: Desc)], map: "evidence_ledger_evidence_idx")
+}
+
+model experience_images {
+  image_id      String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  experience_id String      @db.Uuid
+  url           String
+  alt_ko        String?
+  is_hero       Boolean     @default(false)
+  sort_order    Int         @default(0)
+  source_id     String?     @db.Uuid
+  created_at    DateTime    @default(now()) @db.Timestamptz(6)
+  experiences   experiences @relation(fields: [experience_id], references: [experience_id], onDelete: Cascade, onUpdate: NoAction)
+  sources       sources?    @relation(fields: [source_id], references: [source_id], onDelete: NoAction, onUpdate: NoAction, map: "experience_images_source_fk")
+
+  @@index([experience_id, sort_order], map: "experience_images_exp_idx")
+}
+
+model experience_links {
+  link_id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  experience_id   String      @db.Uuid
+  link_type       String
+  url             String
+  label_ko        String?
+  last_checked_at DateTime?   @db.Timestamptz(6)
+  is_broken       Boolean     @default(false)
+  created_at      DateTime    @default(now()) @db.Timestamptz(6)
+  experiences     experiences @relation(fields: [experience_id], references: [experience_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([experience_id], map: "experience_links_exp_idx")
+}
+
+model experience_tags {
+  experience_id String      @db.Uuid
+  tag_id        String      @db.Uuid
+  assigned_by   String
+  confidence    Int?        @db.SmallInt
+  created_at    DateTime    @default(now()) @db.Timestamptz(6)
+  experiences   experiences @relation(fields: [experience_id], references: [experience_id], onDelete: Cascade, onUpdate: NoAction)
+  tags          tags        @relation(fields: [tag_id], references: [tag_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([experience_id, tag_id])
+  @@index([tag_id], map: "experience_tags_tag_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model experiences {
+  experience_id        String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                 String                @unique
+  title_ko             String
+  category             experience_category
+  venue_id             String                @db.Uuid
+  description_ko       String?
+  start_date           DateTime?             @db.Date
+  end_date             DateTime?             @db.Date
+  is_permanent         Boolean               @default(false)
+  opening_hours        Json?
+  price_min            Int?
+  price_max            Int?
+  is_free              Boolean?
+  reservation_required Boolean?
+  status               experience_status     @default(draft)
+  version              Int                   @default(1)
+  created_at           DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime              @default(now()) @db.Timestamptz(6)
+  editorial_proposals  editorial_proposals[]
+  evidence             evidence[]
+  experience_images    experience_images[]
+  experience_links     experience_links[]
+  experience_tags      experience_tags[]
+  venues               venues                @relation(fields: [venue_id], references: [venue_id], onDelete: NoAction, onUpdate: NoAction)
+  interaction_events   interaction_events[]
+  recommendations      recommendations[]
+
+  @@index([category, status])
+  @@index([title_ko(ops: raw("gin_trgm_ops"))], map: "experiences_title_trgm_idx", type: Gin)
+  @@index([venue_id], map: "experiences_venue_idx")
+}
+
+model interaction_events {
+  event_id          BigInt             @id @default(autoincrement())
+  anon_device_id    String
+  session_id        String
+  action            interaction_action
+  recommendation_id String?            @db.Uuid
+  experience_id     String?            @db.Uuid
+  surface           String?
+  occurred_at       DateTime           @default(now()) @db.Timestamptz(6)
+  experiences       experiences?       @relation(fields: [experience_id], references: [experience_id], onDelete: NoAction, onUpdate: NoAction)
+  recommendations   recommendations?   @relation(fields: [recommendation_id], references: [recommendation_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([action, occurred_at(sort: Desc)], map: "interaction_events_action_idx")
+  @@index([session_id, occurred_at], map: "interaction_events_session_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model operators {
+  operator_id   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email         String   @unique
+  display_name  String
+  role          String
+  password_hash String
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model outbox {
+  outbox_id      BigInt    @id @default(autoincrement())
+  event_type     String
+  event_version  Int       @default(1) @db.SmallInt
+  aggregate_id   String    @db.Uuid
+  correlation_id String?   @db.Uuid
+  payload        Json
+  occurred_at    DateTime  @default(now()) @db.Timestamptz(6)
+  published_at   DateTime? @db.Timestamptz(6)
+  attempts       Int       @default(0) @db.SmallInt
+  last_error     String?
+}
+
+model proposal_evidence {
+  proposal_id         String              @db.Uuid
+  evidence_id         String              @db.Uuid
+  evidence            evidence            @relation(fields: [evidence_id], references: [evidence_id], onDelete: NoAction, onUpdate: NoAction)
+  editorial_proposals editorial_proposals @relation(fields: [proposal_id], references: [proposal_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([proposal_id, evidence_id])
+}
+
+model qa_reports {
+  report_id   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  target_type String
+  target_id   String   @db.Uuid
+  state       qa_state
+  checks      Json
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([target_type, target_id, created_at(sort: Desc)], map: "qa_reports_target_idx")
+}
+
+model recommendation_evidence {
+  recommendation_id String          @db.Uuid
+  evidence_id       String          @db.Uuid
+  evidence          evidence        @relation(fields: [evidence_id], references: [evidence_id], onDelete: NoAction, onUpdate: NoAction)
+  recommendations   recommendations @relation(fields: [recommendation_id], references: [recommendation_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([recommendation_id, evidence_id])
+}
+
+model recommendations {
+  recommendation_id       String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  experience_id           String                    @db.Uuid
+  proposal_id             String                    @db.Uuid
+  context_snapshot_id     String                    @db.Uuid
+  why_today_ko            String
+  why_today_detail_ko     String?
+  rank                    Int                       @db.SmallInt
+  published_at            DateTime                  @default(now()) @db.Timestamptz(6)
+  expires_at              DateTime                  @db.Timestamptz(6)
+  interaction_events      interaction_events[]
+  recommendation_evidence recommendation_evidence[]
+  context_snapshots       context_snapshots         @relation(fields: [context_snapshot_id], references: [snapshot_id], onDelete: NoAction, onUpdate: NoAction)
+  experiences             experiences               @relation(fields: [experience_id], references: [experience_id], onDelete: NoAction, onUpdate: NoAction)
+  editorial_proposals     editorial_proposals       @relation(fields: [proposal_id], references: [proposal_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([context_snapshot_id, experience_id])
+  @@index([experience_id], map: "recommendations_exp_idx")
+  @@index([expires_at, rank], map: "recommendations_live_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model sources {
+  source_id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider               String
+  url                    String?
+  trust_level            Int                 @db.SmallInt
+  collection_method      String
+  refresh_interval_hours Int?
+  last_verified_at       DateTime?           @db.Timestamptz(6)
+  created_at             DateTime            @default(now()) @db.Timestamptz(6)
+  evidence               evidence[]
+  evidence_ledger        evidence_ledger[]
+  experience_images      experience_images[]
+
+  @@index([provider])
+}
+
+model tags {
+  tag_id          String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  axis            tag_axis
+  code            String
+  label_ko        String
+  experience_tags experience_tags[]
+
+  @@unique([axis, code])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model translations {
+  entity_type String
+  entity_id   String             @db.Uuid
+  field       String
+  locale      locale
+  value       String
+  source      translation_source
+  reviewed_by String?
+  reviewed_at DateTime?          @db.Timestamptz(6)
+  created_at  DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime           @default(now()) @db.Timestamptz(6)
+
+  @@id([entity_type, entity_id, field, locale])
+  @@index([entity_type, entity_id, locale], map: "translations_entity_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model venues {
+  venue_id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name_ko         String
+  address_ko      String
+  lat             Float
+  lng             Float
+  district        String?
+  neighborhood    String?
+  google_place_id String?
+  kakao_place_id  String?
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime      @default(now()) @db.Timestamptz(6)
+  experiences     experiences[]
+
+  @@index([lat, lng], map: "venues_coords_idx")
+  @@index([district])
+}
+
+enum editorial_status {
+  candidate
+  approved
+  hold
+  rejected
+  archived
+}
+
+enum experience_category {
+  popup
+  exhibition
+  performance
+  festival
+  market
+  seasonal
+  place
+}
+
+enum experience_status {
+  draft
+  verified
+  rejected
+  ended
+  archived
+}
+
+enum interaction_action {
+  view
+  open_navigation
+  open_official
+  save
+  unsave
+}
+
+enum ledger_change_type {
+  CREATED
+  VERIFIED
+  UPDATED
+  EXPIRED
+  SUPERSEDED
+  ARCHIVED
+}
+
+enum locale {
+  ko
+  en
+  ja
+  zh
+}
+
+enum qa_state {
+  PASS
+  WARNING
+  FAIL
+}
+
+enum tag_axis {
+  category
+  companion
+  mood
+  condition
+  duration
+  weather
+  area
+}
+
+enum translation_source {
+  official
+  machine
+  human
+}
+
+enum truth_level {
+  verified_fact
+  aggregated_evidence
+  editorial_inference
+}
+
+enum verification_state {
+  unverified
+  verified
+  conflicting
+  expired
+}
