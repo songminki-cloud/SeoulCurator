@@ -141,9 +141,9 @@ async function main() {
     ;({ rows, total } = rowsFromFile(options.fromFile))
     console.log(`파일에서 ${rows.length}행 읽음 (${options.fromFile})`)
   } else {
-    const apiKey = process.env.SEOUL_OPENDATA_KEY
+    const apiKey = process.env.SEOUL_CULTURAL_EVENT_KEY
     if (!apiKey) {
-      console.error('SEOUL_OPENDATA_KEY 가 없다. .env를 확인할 것.')
+      console.error('SEOUL_CULTURAL_EVENT_KEY 가 없다. .env를 확인할 것.')
       process.exitCode = 1
       return
     }

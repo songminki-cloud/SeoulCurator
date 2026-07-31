@@ -61,7 +61,12 @@ Google Places는 호출 한도를 걸어두지 않으면 비용이 튀는 항목
 ### Q5. API 키 — 대부분 해소됨
 
 **Jay_Pickers에 공공데이터포털·서울 열린데이터광장·기상청·특일정보·Google Places 키가 이미
-있고 수집 경험도 있다**고 확인받았다 (`SOURCES.md` §4). 남은 것:
+있고 수집 경험도 있다**고 확인받았다 (`SOURCES.md` §4).
+
+실제 키를 받아 `.env`에 넣은 것: 서울 문화행사·문화공간·실시간 도시데이터, 한국관광공사
+국문 관광정보 GW, YouTube Data API v3. **MVP 1차 공급원은 다 갖췄다.**
+
+남은 것:
 
 - [ ] **Kakao Local** — 쓸지 여부부터 결정. 도로명주소 API(보유)나 Google Geocoding(보유)으로
       대체 가능하다. `SOURCES.md` §4-1
