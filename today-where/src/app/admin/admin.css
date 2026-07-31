@@ -310,3 +310,136 @@
     height: 9rem;
   }
 }
+
+/* ── 직접 등록 ─────────────────────────────────────────── */
+
+.entry-fetch {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.875rem;
+  margin-bottom: 0.75rem;
+}
+
+.entry-fetch label,
+.entry-form label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.entry-fetch-row {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.entry-fetch-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.entry-fetch input,
+.entry-form input,
+.entry-form select,
+.entry-form textarea {
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  padding: 0.4375rem 0.5rem;
+  font-size: 0.875rem;
+  font-family: inherit;
+  width: 100%;
+}
+
+.entry-fetch-row button {
+  flex: 0 0 auto;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #fff;
+  border-radius: 0.375rem;
+  padding: 0.4375rem 1rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.entry-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.entry-form {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.entry-form label:not(:first-child) {
+  margin-top: 0.625rem;
+}
+
+.entry-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.entry-row > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.entry-row label {
+  margin-top: 0.625rem;
+}
+
+.entry-sub {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.entry-found,
+.entry-missing,
+.entry-saved {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.5rem;
+}
+
+.entry-found {
+  background: #f0f0f3;
+  color: var(--muted);
+}
+
+.entry-missing {
+  background: #fdf2ee;
+  color: var(--urgent);
+}
+
+.entry-saved {
+  background: #eef4ec;
+  color: #2f5d3a;
+}
+
+.entry-saved code {
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 0.1875rem;
+  padding: 0.0625rem 0.25rem;
+}
+
+.admin-nav {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+a.admin-logout {
+  text-decoration: none;
+  color: inherit;
+  display: inline-block;
+}

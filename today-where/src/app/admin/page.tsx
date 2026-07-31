@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { isSignedIn } from '@/lib/admin-auth'
 import { loadQueue } from '@/services/editorial/queue'
 import { QueueCard } from './queue-card'
+import Link from 'next/link'
 import { logout } from './actions'
 
 // 승인 결과가 바로 보여야 한다. 캐시하지 않는다.
@@ -22,11 +23,16 @@ export default async function AdminPage() {
             {approved.length < 5 && queue.length > 0 && ' · 5~7건을 목표로 합니다'}
           </p>
         </div>
-        <form action={logout}>
-          <button type="submit" className="admin-logout">
-            로그아웃
-          </button>
-        </form>
+        <div className="admin-nav">
+          <Link href="/admin/new" className="admin-logout">
+            직접 등록
+          </Link>
+          <form action={logout}>
+            <button type="submit" className="admin-logout">
+              로그아웃
+            </button>
+          </form>
+        </div>
       </header>
 
       {queue.length === 0 ? (
