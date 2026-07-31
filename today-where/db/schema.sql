@@ -23,8 +23,12 @@ CREATE EXTENSION IF NOT EXISTS "pg_trgm";    -- 검색 (ADR-009)
 -- 열거형
 -- ============================================================
 
+-- 'workshop'과 'other'는 서울 문화행사 실데이터를 보고 추가했다.
+-- 교육/체험이 전체의 큰 몫이고, '기타'로 오는 행이 적지 않다. 이걸 전시로 뭉개면
+-- 화면에 틀린 분류가 표시된다 — 지어낸 사실과 다르지 않다.
 CREATE TYPE experience_category AS ENUM (
-  'popup', 'exhibition', 'performance', 'festival', 'market', 'seasonal', 'place'
+  'popup', 'exhibition', 'performance', 'festival', 'market', 'seasonal', 'place',
+  'workshop', 'other'
 );
 
 -- 사실 객체의 생애주기. 편집 판정과는 별개다.

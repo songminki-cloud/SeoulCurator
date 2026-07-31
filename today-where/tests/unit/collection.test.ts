@@ -64,10 +64,18 @@ describe('parseFee', () => {
 })
 
 describe('mapCategory', () => {
-  it('서울시 분류를 옮긴다', () => {
-    expect(mapCategory('전시/미술')).toBe('exhibition')
-    expect(mapCategory('축제-문화예술')).toBe('festival')
-    expect(mapCategory('뮤지컬/오페라')).toBe('performance')
+  it('실제로 오는 CODENAME을 옮긴다', () => {
+    expect(mapCategory('전시/미술')).toEqual({ category: 'exhibition', matched: true })
+    expect(mapCategory('축제-문화예술')).toEqual({ category: 'festival', matched: true })
+    expect(mapCategory('뮤지컬/오페라')).toEqual({ category: 'performance', matched: true })
+    expect(mapCategory('콘서트')).toEqual({ category: 'performance', matched: true })
+    expect(mapCategory('교육/체험')).toEqual({ category: 'workshop', matched: true })
+    expect(mapCategory('기타')).toEqual({ category: 'other', matched: true })
+  })
+
+  it('모르는 값을 전시로 뭉개지 않는다', () => {
+    expect(mapCategory('처음 보는 분류')).toEqual({ category: 'other', matched: false })
+    expect(mapCategory(undefined)).toEqual({ category: 'other', matched: false })
   })
 })
 
@@ -106,6 +114,30 @@ describe('normalize', () => {
   it('http가 아닌 링크는 링크로 치지 않는다', () => {
     const event = normalize(row({ ORG_LINK: '홈페이지 참조', HMPG_ADDR: undefined }))
     expect(event.officialUrl).toBeNull()
+    expect(event.missing).toContain('official_url')
+  })
+
+  it('주최 링크와 서울문화포털 링크를 구분해 담는다', () => {
+    const event = normalize(
+      row({
+        ORG_LINK: 'https://tickets.interpark.com/goods/26010350',
+        HMPG_ADDR: 'https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=1',
+      }),
+    )
+    expect(event.officialUrl).toBe('https://tickets.interpark.com/goods/26010350')
+    expect(event.listingUrl).toContain('culture.seoul.go.kr')
+  })
+
+  it('분류를 못 짚으면 조용히 넘어가지 않고 기록한다', () => {
+    const event = normalize(row({ CODENAME: '처음 보는 분류' }))
+    expect(event.category).toBe('other')
+    expect(event.missing).toContain('category')
+  })
+
+  it('공연 시각과 관람 대상을 원문 그대로 보존한다', () => {
+    const event = normalize(row({ PRO_TIME: '19:30', USE_TRGT: '성인, 청소년' }))
+    expect(event.startTime).toBe('19:30')
+    expect(event.audience).toBe('성인, 청소년')
   })
 })
 

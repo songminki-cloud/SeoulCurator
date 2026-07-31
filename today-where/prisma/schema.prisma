@@ -340,6 +340,8 @@ enum experience_category {
   market
   seasonal
   place
+  workshop
+  other
 }
 
 enum experience_status {

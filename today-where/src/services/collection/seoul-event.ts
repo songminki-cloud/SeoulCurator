@@ -35,6 +35,8 @@ const RowSchema = z
     LOT: z.string().optional(),
     PROGRAM: z.string().optional(),
     ETC_DESC: z.string().optional(),
+    PRO_TIME: z.string().optional(),
+    USE_TRGT: z.string().optional(),
   })
   .passthrough()
 
@@ -140,9 +142,20 @@ export async function fetchAllSeoulEvents(options: {
 // 정규화
 // ─────────────────────────────────────────────────────────────
 
+export type ExperienceCategory =
+  | 'exhibition'
+  | 'performance'
+  | 'festival'
+  | 'market'
+  | 'popup'
+  | 'seasonal'
+  | 'place'
+  | 'workshop'
+  | 'other'
+
 export type NormalizedEvent = {
   externalTitle: string
-  category: 'exhibition' | 'performance' | 'festival' | 'market' | 'popup' | 'seasonal' | 'place'
+  category: ExperienceCategory
   venueName: string
   district: string | null
   lat: number | null
@@ -151,28 +164,48 @@ export type NormalizedEvent = {
   endDate: Date | null
   isFree: boolean | null
   priceText: string | null
+  /** 주최 측 링크 (예매처·기관 홈페이지). */
   officialUrl: string | null
+  /** 서울문화포털 목록 페이지. 실데이터에서 100% 채워져 있었다. */
+  listingUrl: string | null
+  /** 공연 시각 원문 (`19:30`). 파싱하지 않고 그대로 둔다. */
+  startTime: string | null
+  /** 관람 대상 원문 (`성인, 청소년`). */
+  audience: string | null
   imageUrl: string | null
   description: string | null
   /** 원본에서 값을 못 읽은 항목. 사실을 지어내지 않았다는 기록이다. */
   missing: string[]
 }
 
-/** 서울시 분류를 우리 카테고리로 옮긴다. 애매하면 exhibition으로 두지 않고 남긴다. */
-const CATEGORY_MAP: Array<[RegExp, NormalizedEvent['category']]> = [
+/**
+ * 서울시 CODENAME을 우리 카테고리로 옮긴다.
+ *
+ * 실데이터에서 확인한 값: 전시/미술, 콘서트, 클래식, 무용, 국악, 뮤지컬/오페라,
+ * 연극, 영화, 축제-*, 교육/체험, 기타.
+ *
+ * **모르는 값을 exhibition으로 떨어뜨리지 않는다.** 처음에는 그렇게 했고, 그 결과
+ * 448건 중 298건이 전시로 잡혔다. 화면에 틀린 분류가 붙는 것은 지어낸 사실과 다르지
+ * 않다 (PRINCIPLES.md). 모르면 'other'로 두고, 모른다는 사실을 `missing`에 남긴다.
+ */
+const CATEGORY_MAP: Array<[RegExp, ExperienceCategory]> = [
   [/전시|미술/, 'exhibition'],
   [/축제/, 'festival'],
   [/콘서트|클래식|무용|국악|뮤지컬|오페라|연극|영화/, 'performance'],
-  [/교육|체험/, 'exhibition'],
-  [/기타/, 'exhibition'],
+  [/교육|체험/, 'workshop'],
 ]
 
-export function mapCategory(codename: string | undefined): NormalizedEvent['category'] {
-  if (!codename) return 'exhibition'
+export function mapCategory(codename: string | undefined): {
+  category: ExperienceCategory
+  matched: boolean
+} {
+  if (!codename) return { category: 'other', matched: false }
   for (const [pattern, category] of CATEGORY_MAP) {
-    if (pattern.test(codename)) return category
+    if (pattern.test(codename)) return { category, matched: true }
   }
-  return 'exhibition'
+  // '기타'는 서울시가 실제로 쓰는 값이다. 모르는 게 아니라 분류가 없는 것이다.
+  if (/기타/.test(codename)) return { category: 'other', matched: true }
+  return { category: 'other', matched: false }
 }
 
 /** `2026-06-01 00:00:00.0` / `2026-06-01` 둘 다 받는다. */
@@ -243,8 +276,14 @@ export function normalize(row: SeoulEventRow): NormalizedEvent {
   const venueName = row.PLACE?.trim() || row.ORG_NAME?.trim() || ''
   if (!venueName) missing.push('venue')
 
-  const officialUrl = firstUrl(row.ORG_LINK, row.HMPG_ADDR)
-  if (!officialUrl) missing.push('official_url')
+  // 두 링크는 성격이 다르다. ORG_LINK는 주최 측(예매처·미술관 홈페이지),
+  // HMPG_ADDR은 서울문화포털의 공개 목록 페이지다. 둘 다 남긴다.
+  const officialUrl = firstUrl(row.ORG_LINK)
+  const listingUrl = firstUrl(row.HMPG_ADDR)
+  if (!officialUrl && !listingUrl) missing.push('official_url')
+
+  const { category, matched } = mapCategory(row.CODENAME)
+  if (!matched) missing.push('category')
 
   const { isFree, priceText } = parseFee(row.USE_FEE, row.IS_FREE)
 
@@ -254,7 +293,7 @@ export function normalize(row: SeoulEventRow): NormalizedEvent {
 
   return {
     externalTitle: row.TITLE.trim(),
-    category: mapCategory(row.CODENAME),
+    category,
     venueName,
     district: row.GUNAME?.trim() || null,
     lat,
@@ -264,6 +303,9 @@ export function normalize(row: SeoulEventRow): NormalizedEvent {
     isFree,
     priceText,
     officialUrl,
+    listingUrl,
+    startTime: row.PRO_TIME?.trim() || null,
+    audience: row.USE_TRGT?.trim() || null,
     imageUrl: firstUrl(row.MAIN_IMG),
     description: description || null,
     missing,
@@ -281,5 +323,6 @@ export function isUsable(event: NormalizedEvent, today: Date): boolean {
   if (!event.endDate || !event.startDate) return false
   if (!event.venueName) return false
   if (event.lat === null || event.lng === null) return false
+  if (!event.officialUrl && !event.listingUrl) return false
   return event.endDate >= today
 }

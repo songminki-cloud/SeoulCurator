@@ -104,6 +104,11 @@ export async function ingestSeoulEvents(
       category: event.category,
       venue_id: venue.venue_id,
       description_ko: event.description,
+      // 원문을 그대로 보관한다. 파싱해서 구조를 만들어내지 않는다.
+      opening_hours:
+        event.startTime || event.audience
+          ? { start_time: event.startTime, audience: event.audience, source: 'seoul-event' }
+          : undefined,
       start_date: event.startDate,
       end_date: event.endDate,
       is_permanent: false,
@@ -129,16 +134,21 @@ export async function ingestSeoulEvents(
       report.created += 1
     }
 
-    if (event.officialUrl) {
-      const link = await db.experience_links.findFirst({
-        where: { experience_id: experienceId, link_type: 'official' },
+    // 두 링크를 구분해 남긴다. Decision Rate의 open_official이 여기 걸린다.
+    const links: Array<{ type: string; url: string }> = []
+    if (event.officialUrl) links.push({ type: 'official', url: event.officialUrl })
+    if (event.listingUrl) links.push({ type: 'listing', url: event.listingUrl })
+
+    for (const link of links) {
+      const existingLink = await db.experience_links.findFirst({
+        where: { experience_id: experienceId, link_type: link.type },
       })
-      if (!link) {
+      if (!existingLink) {
         await db.experience_links.create({
           data: {
             experience_id: experienceId,
-            link_type: 'official',
-            url: event.officialUrl,
+            link_type: link.type,
+            url: link.url,
             last_checked_at: new Date(),
           },
         })

@@ -74,12 +74,18 @@ export async function buildRuleProposals(limit = 7): Promise<RuleProposal[]> {
       experience_images: { where: { is_hero: true }, take: 1 },
     },
     orderBy: { end_date: 'asc' },
-    take: limit * 4,
+    // 넉넉히 받아 아래에서 거른다. 마감 임박 순 상위는 같은 장소가 몰려 있다.
+    take: limit * 30,
   })
 
   const proposals: RuleProposal[] = []
+  const usedVenues = new Set<string>()
 
   for (const candidate of candidates) {
+    // 한 장소에서 하루 하나만. 실데이터에서 마포아트센터 한 곳이 상위 열 자리 중
+    // 셋을 차지했다. 같은 건물 목록은 추천이 아니라 시간표다.
+    if (usedVenues.has(candidate.venue_id)) continue
+
     // 근거 없는 항목은 발행 후보가 아니다 (PRINCIPLES.md 원칙 1).
     const evidence = candidate.evidence[0]
     if (!evidence || !candidate.end_date) continue
@@ -94,6 +100,7 @@ export async function buildRuleProposals(limit = 7): Promise<RuleProposal[]> {
     // 오늘이어야 할 이유를 근거에서 못 만들면 발행하지 않는다.
     if (!why) continue
 
+    usedVenues.add(candidate.venue_id)
     proposals.push({
       experienceId: candidate.experience_id,
       whyToday: why,
