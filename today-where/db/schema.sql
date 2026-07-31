@@ -301,7 +301,10 @@ CREATE TABLE editorial_proposals (
   proposal_id   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   experience_id uuid NOT NULL REFERENCES experiences(experience_id),
   -- 카드용 1문장 / 상세용 2-3문장 (EDITORIAL_VOICE.md §2)
-  why_today_ko        text NOT NULL,
+  -- 후보 단계에서는 비어 있을 수 있다. 규칙이 만들 수 있는 문장은 마감·시작에서
+  -- 나오는 것뿐이고, 마감이 한참 남은 기획전은 규칙이 할 말이 없다. 그래도 후보에는
+  -- 올려야 한다 — 안 그러면 좋은 전시가 큐에 아예 오르지 못한다.
+  why_today_ko        text,
   why_today_detail_ko text,
   audience      text,
   rationale     text NOT NULL,               -- 설명가능성 (PRINCIPLES.md 원칙 7)
@@ -311,7 +314,10 @@ CREATE TABLE editorial_proposals (
   decided_at    timestamptz,
   version       integer NOT NULL DEFAULT 1,
   created_at    timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT editorial_quality_range CHECK (quality_score BETWEEN 0 AND 100)
+  CONSTRAINT editorial_quality_range CHECK (quality_score BETWEEN 0 AND 100),
+  -- 승인된 것은 반드시 문구가 있다. 근거 없이 지어내는 대신 사람이 쓴다.
+  CONSTRAINT editorial_approved_needs_why
+    CHECK (status <> 'approved' OR (why_today_ko IS NOT NULL AND btrim(why_today_ko) <> ''))
 );
 CREATE INDEX editorial_proposals_status_idx ON editorial_proposals (status, created_at DESC);
 CREATE INDEX editorial_proposals_exp_idx    ON editorial_proposals (experience_id);

@@ -16,7 +16,8 @@ import { selectShortlist, type ShortlistCandidate } from './shortlist'
 
 export type RuleProposal = {
   experienceId: string
-  whyToday: string
+  /** 규칙이 만들 수 있는 문장. 마감·시작에서 못 뽑으면 null이고, 사람이 쓴다. */
+  whyToday: string | null
   whyTodayDetail: string | null
   evidenceIds: string[]
 }
@@ -89,6 +90,7 @@ export async function buildRuleProposals(limit = 30): Promise<RuleProposal[]> {
     district: row.venues?.district ?? null,
     endsInDays: daysBetween(today, row.end_date!),
     startedDaysAgo: row.start_date ? daysBetween(row.start_date, today) : Number.MAX_SAFE_INTEGER,
+    durationDays: row.start_date ? daysBetween(row.start_date, row.end_date!) : 0,
   }))
 
   const shortlist = selectShortlist(candidates, { limit })
@@ -101,12 +103,11 @@ export async function buildRuleProposals(limit = 30): Promise<RuleProposal[]> {
     const evidence = row?.evidence[0]
     if (!row || !evidence) continue
 
+    // 규칙이 할 말이 없으면 비워 둔다. 억지로 이유를 붙이지 않는다.
+    // 승인하려면 사람이 문구를 써야 한다 (schema의 editorial_approved_needs_why).
     const why =
       endingSentence(candidate.endsInDays, today.getUTCDay()) ??
       startingSentence(candidate.startedDaysAgo)
-
-    // 오늘이어야 할 이유를 근거에서 못 만들면 후보로 올리지 않는다.
-    if (!why) continue
 
     proposals.push({
       experienceId: candidate.experienceId,
@@ -143,8 +144,10 @@ export async function saveRuleProposals(proposals: RuleProposal[]): Promise<numb
         experience_id: proposal.experienceId,
         why_today_ko: proposal.whyToday,
         why_today_detail_ko: proposal.whyTodayDetail,
-        rationale: '규칙 기반: 검증된 종료일에서 계산했다. AI Editor 도입 전 임시 경로.',
-        quality_score: 60,
+        rationale: proposal.whyToday
+          ? '규칙 기반: 검증된 종료일에서 계산했다. AI Editor 도입 전 임시 경로.'
+          : '규칙이 만들 수 있는 문장이 없다. 다양성 규칙으로 큐에만 올렸다 (D-15).',
+        quality_score: proposal.whyToday ? 60 : null,
         status: 'candidate',
         editor: null,
       },

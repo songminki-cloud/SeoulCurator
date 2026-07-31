@@ -30,7 +30,7 @@ model context_snapshots {
 model editorial_proposals {
   proposal_id         String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   experience_id       String              @db.Uuid
-  why_today_ko        String
+  why_today_ko        String?
   why_today_detail_ko String?
   audience            String?
   rationale           String

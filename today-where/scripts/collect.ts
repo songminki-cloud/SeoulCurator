@@ -272,6 +272,9 @@ async function main() {
         startedDaysAgo: Math.round(
           (today.getTime() - (event.startDate?.getTime() ?? 0)) / 86_400_000,
         ),
+        durationDays: Math.round(
+          ((event.endDate?.getTime() ?? 0) - (event.startDate?.getTime() ?? 0)) / 86_400_000,
+        ),
       })),
       { limit: 30 },
     )

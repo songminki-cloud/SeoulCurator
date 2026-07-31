@@ -12,7 +12,7 @@
  * 선정 기준을 여기만 보면 된다.
  */
 
-export type ShortlistBucket = 'ending_today' | 'ending_soon' | 'ending_later' | 'just_started'
+export type ShortlistBucket = 'ongoing' | 'ending_today' | 'ending_soon' | 'just_started'
 
 export type ShortlistCandidate = {
   experienceId: string
@@ -23,43 +23,44 @@ export type ShortlistCandidate = {
   endsInDays: number
   /** 시작한 지 며칠. 오늘 시작했으면 0. */
   startedDaysAgo: number
+  /** 전체 기간(일). 순위의 대리 지표로 쓴다 — 아래 주석 참조. */
+  durationDays: number
 }
 
 /**
- * 왜 오늘인가의 종류.
+ * 어느 칸에 넣을까.
  *
- * 어디에도 들지 않으면 규칙이 할 말이 없다는 뜻이다. null을 돌려주고 후보에서 뺀다.
- * 억지로 이유를 붙이는 것보다 아무 말도 안 하는 게 낫다 (EDITORIAL_VOICE.md §5).
+ * 오늘 진행 중이면 전부 후보다. 마감이 한참 남았다고 빼지 않는다 — 처음엔 그렇게
+ * 했고, 그 결과 **기간이 긴 좋은 전시가 큐에 아예 오르지 못했다.**
  */
 export function classifyBucket(candidate: ShortlistCandidate): ShortlistBucket | null {
   const { endsInDays, startedDaysAgo } = candidate
   if (endsInDays < 0) return null
+  if (startedDaysAgo < 0) return null
   if (endsInDays === 0) return 'ending_today'
   if (endsInDays <= 7) return 'ending_soon'
   if (startedDaysAgo <= 1) return 'just_started'
-  if (endsInDays <= 14) return 'ending_later'
-  return null
+  return 'ongoing'
 }
 
 /**
  * 칸 배분.
  *
- * 마감 임박에 무게를 두되 전부를 주지는 않는다. 마감만 모아 놓으면 매일 같은 문장이
- * 반복되고("오늘이 마지막 날이에요"), 그러면 이유가 아니라 배경음이 된다.
+ * **마감 임박을 최우선에 두지 않는다.** 처음엔 30자리 중 20을 마감에 줬는데, 그건
+ * 역선택이었다. 좋은 기획전은 대개 기간이 길고 하루짜리 프로그램은 대개 작다.
+ * 마감 임박 순 정렬은 사실상 "짧은 행사 우선"이고, 그래서 도서관 월간 프로그램이
+ * 목록 상단을 차지했다.
+ *
+ * 마감은 이유 중 하나일 뿐이다. 목록의 주력은 **오늘 볼 수 있는 것**이다.
  */
 const QUOTA: Record<ShortlistBucket, number> = {
-  ending_today: 10,
-  ending_soon: 10,
+  ongoing: 14,
+  ending_today: 5,
+  ending_soon: 6,
   just_started: 5,
-  ending_later: 5,
 }
 
-const BUCKET_ORDER: ShortlistBucket[] = [
-  'ending_today',
-  'ending_soon',
-  'just_started',
-  'ending_later',
-]
+const BUCKET_ORDER: ShortlistBucket[] = ['ongoing', 'ending_today', 'ending_soon', 'just_started']
 
 export type ShortlistOptions = {
   limit?: number
@@ -85,9 +86,16 @@ export function selectShortlist(
     if (bucket) buckets.get(bucket)?.push(candidate)
   }
 
-  // 각 칸 안에서는 마감이 급한 것부터.
+  // 각 칸 안에서는 **기간이 긴 것부터.**
+  //
+  // 지금 가진 데이터에 유명도 신호가 없다. 대신 기간은 있다. 두 달 걸어두는 기획전과
+  // 하루짜리 프로그램 사이에 규모 차이가 있는 것은 대체로 사실이고, 이건 지어낸 값이
+  // 아니라 수집된 값이다.
+  //
+  // 완벽한 대리 지표가 아니다. 짧고 훌륭한 공연이 밀린다. 그래서 이건 **순위일 뿐
+  // 판정이 아니고**, 화면에 "규모가 크다"고 쓰지 않으며, 최종 선택은 사람이 한다.
   for (const list of buckets.values()) {
-    list.sort((a, b) => a.endsInDays - b.endsInDays)
+    list.sort((a, b) => b.durationDays - a.durationDays || a.endsInDays - b.endsInDays)
   }
 
   const selected: ShortlistCandidate[] = []
