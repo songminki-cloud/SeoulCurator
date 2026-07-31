@@ -2,6 +2,8 @@
 
 Status: Accepted
 Date: 2026-07-31
+Revised: 2026-07-31 — LLM provider changed from Anthropic to OpenAI (see
+*Revision: model provider*). No other row changed.
 
 ## Context
 
@@ -27,7 +29,7 @@ Phase 0 of `IMPLEMENTATION_PLAN.md` cannot start until these are fixed.
 | Nearby | **Haversine over `venues.lat/lng`** | No graph needed (`DECISIONS.md` D-8); PostGIS deferred until radius queries become a bottleneck |
 | Scheduler | **Cron-triggered job endpoints** | The editorial cycle is a daily batch (`DECISIONS.md` D-5) |
 | Auth | **Editors/admins only** | No end-user accounts in MVP (`ADR-010`); a single credential-based admin session |
-| LLM | **Claude API — `claude-opus-5`** | See below |
+| LLM | **OpenAI API (GPT)** | See below |
 
 Hosting is left to deployment preference; the stack above runs on any host that
 provides Node.js, PostgreSQL, and scheduled invocation.
@@ -40,24 +42,36 @@ a per-worker input/output contract and a logged `model_version`.
 
 Decisions:
 
-1. **Model: `claude-opus-5`** for all workers. The Evidence, Editorial, and QA
-   workers make judgments that the whole trust model rests on; this is not where
-   to economize. Cost per worker is measured in `ROADMAP.md` Phase 2, and cheaper
-   tiers (`claude-sonnet-5`, `claude-haiku-4-5`) become an explicit choice once
-   there is data — not an assumption made up front.
+1. **Provider: OpenAI.** One provider for all workers. The exact model ID is
+   **pinned at implementation time, not here** — model lineups move faster than
+   this document, and naming one now would only date it. The selection rule:
+   the strongest reasoning tier available for the Evidence, Editorial, and QA
+   workers, because those judgments are what the whole trust model rests on.
+   Cost per worker is measured in `ROADMAP.md` Phase 2; dropping to a cheaper
+   tier becomes an explicit choice once there is data, not an assumption made up
+   front. Whatever is chosen is recorded in `.env` and logged per invocation as
+   `model_version`, so a change is visible in the run history.
 
 2. **Structured output is enforced at the API layer, not parsed from prose.**
-   Each worker declares its output schema via `output_config.format` with a JSON
-   Schema. `JSON_SCHEMA_PACK_SPEC_v1.0.md`'s schemas are the source; the same
-   definitions validate API responses and event payloads.
+   Each worker declares its output schema as a JSON Schema and sends it with
+   `strict: true` (OpenAI Structured Outputs — `response_format` on Chat
+   Completions, `text.format` on the Responses API). Strict mode requires every
+   property to be listed in `required` and `additionalProperties: false`, which
+   suits worker contracts: an optional field becomes a nullable one.
+   `JSON_SCHEMA_PACK_SPEC_v1.0.md`'s schemas are the source; the same definitions
+   validate API responses and event payloads. Function/tool calling is **not**
+   used for worker output — the workers return data, they do not invoke actions.
 
 3. **Prompt caching per worker.** Each worker's role, contract, and forbidden
    behaviors are a stable prefix; the item under evaluation is the volatile
-   suffix. Cache the prefix. Nothing dynamic (timestamps, item IDs) goes into the
-   system prompt — that would invalidate the cache on every call.
+   suffix. OpenAI caches long prompt prefixes automatically, so the ordering is
+   what earns the discount: static content first, volatile content last. Nothing
+   dynamic (timestamps, item IDs) goes into the system prompt — that would
+   invalidate the prefix on every call.
 
 4. **Batch API for the nightly cycle.** The editorial run evaluates many
-   candidates with no latency requirement. The Batches API halves the cost.
+   candidates with no latency requirement, which is exactly the Batch API's
+   trade: a large discount in exchange for a delayed completion window.
    Interactive admin actions use the normal endpoint.
 
 5. **Model independence is a code rule, not a hope.** Workers communicate through
@@ -72,6 +86,30 @@ Decisions:
 Logged per invocation (`AI_WORKER_SPEC.md` Observability): `worker_id`,
 `execution_id`, `input_version`, `output_version`, latency, token usage,
 `model_version`, result.
+
+## Revision: model provider
+
+The first version of this ADR named Anthropic's Claude API. The operator chose
+OpenAI instead.
+
+The switch cost nothing, because no worker code existed yet — the provider was a
+line in a document and a variable name in `.env.example`. That is the point of
+`ADR-002`: it required from the start that the system be able to move between
+GPT, Claude, and Gemini without touching the trust architecture. This revision is
+that requirement being exercised rather than an exception to it.
+
+What is provider-specific and therefore contained to one adapter module:
+
+- the client library and authentication,
+- the structured-output field name and its strict-mode rules,
+- batch submission and polling,
+- token accounting in the invocation log.
+
+What is not, and must stay out of the adapter: worker prompts, the JSON Schemas,
+the requirement that every factual claim carries a `source_id`, and the
+verification stage. A future provider change should touch the adapter and this
+ADR, nothing else. If it ever requires touching a worker's interface, that is the
+signal that provider independence has leaked — fix the leak, don't work around it.
 
 ## Alternatives Considered
 
@@ -111,6 +149,7 @@ transport is deferred.
 ## Review Policy
 
 Revisit the search choice when item count or query latency degrades measurably.
+Pin the model ID at the start of Phase 2 implementation and record it here.
 Revisit the model choice when Phase 2 produces per-worker cost and quality data.
 Revisit hosting when traffic or cost patterns are known. None of these require
 revisiting the language or database.

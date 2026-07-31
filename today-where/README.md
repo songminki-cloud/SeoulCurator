@@ -26,7 +26,7 @@
 빈 데이터베이스에 그대로 적용할 수 있다. `ROADMAP.md` Phase 0부터 착수 가능하다.
 
 착수 전 **사용자 결정이 필요한 항목**은 `docs/OPEN_QUESTIONS.md` 참조. 대부분 해소되었고
-호스팅·YouTube 키·Anthropic 키만 남았다. **Phase 0을 막는 항목은 없다.**
+호스팅·YouTube 키·OpenAI 키만 남았다. **Phase 0을 막는 항목은 없다.**
 
 ## 확정 사항 요약
 
@@ -35,7 +35,7 @@
 | 형태 | 반응형 웹 (모바일 앱 연기) | `ADR-008` |
 | 구조 | 모듈 경계를 지킨 단일 배포 | `ADR-008` |
 | 스택 | TypeScript / Next.js / PostgreSQL / Prisma | `ADR-009` |
-| AI | Claude API `claude-opus-5`, 구조화 출력 강제 | `ADR-009` |
+| AI | OpenAI API, 구조화 출력 강제 (모델은 구현 시 확정) | `ADR-009` |
 | 계정 | 없음. 저장은 기기 로컬 | `ADR-010` |
 | 발행 | 배치 발행, API는 조회만 | `DECISIONS.md` D-5 |
 | 발행량 | 하루 5–7개로 시작 | `DECISIONS.md` D-3 |
